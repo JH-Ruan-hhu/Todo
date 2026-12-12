@@ -7,7 +7,7 @@ var R = [],
   U = !1,
   Xt = [];
 function Zt() {
-  return R.filter((e) => e.status === `todo`).sort(
+  return [...todoActive.values()].sort(
     (e, t) =>
       y(e.quadrant) - y(t.quadrant) ||
       (e.order ?? 0) - (t.order ?? 0) ||
@@ -62,7 +62,7 @@ async function rn(e) {
   (z === `quadrant` && (await Xn(`todo`)), q(e), an(e));
 }
 function an(e) {
-  let t = R.find((t) => t.id === e),
+  let t = todoFind(e),
     n = I.querySelector(`.task[data-id="${e}"]`),
     r = n?.querySelector(`.task__body`);
   if (!t || !n || !r || V) return;
@@ -102,11 +102,11 @@ function an(e) {
       if (n !== i.value)
         try {
           ((R = await E.setNote(e, i.value)),
-            (r = !!n.trim() && !R.find((t) => t.id === e)?.note));
+            (r = !!n.trim() && !todoFind(e)?.note));
         } catch (e) {
           Q(String(e));
         }
-      ((V = !1), K(), r && Z(`备注已删除`, () => E.setNote(e, n)));
+      ((V = !1), todoRefreshRow(e), r && Z(`备注已删除`, () => E.setNote(e, n)));
     };
   (i.addEventListener(`keydown`, (e) => {
     (e.stopPropagation(),
@@ -226,7 +226,7 @@ function gn(e) {
   }));
 function _n(e) {
   let t = e.closest(`[data-id]`)?.dataset.id,
-    n = R.find((e) => e.id === t)?.note;
+    n = todoFind(t)?.note;
   if (!n || !e.isConnected || ve() || V || ae()) return;
   let r = document.createElement(`span`);
   ((r.className = `float-tip__clamp`),
@@ -316,7 +316,7 @@ function Cn(e) {
   return n;
 }
 function wn() {
-  if (U) return Sn(R.filter((e) => e.status === `todo`));
+  if (U) return Sn([...todoActive.values()]);
   let e = H === null ? Zt() : Zt().filter((e) => e.quadrant === H);
   return [...e.filter(G), ...e.filter((e) => !G(e))];
 }
@@ -339,17 +339,39 @@ function Tn(e, t = !0) {
       (e.innerHTML = O.cross),
       n.append(e));
   }
+  n.dataset.due = e.due_at;
+  todoWatchDue(e.due_at);
   return n;
+}
+function todoOpenRow(task) {
+  const { row } = $t(task, "完成", U && G(task));
+  const suggestion = hi.get(task.id);
+  if (task.due_at) row.append(Tn(task));
+  else if (suggestion) row.append(Si(suggestion));
+  return row;
+}
+
+// Content-only edits preserve sibling nodes, selection, and scroll position.
+// Changes to membership or grouping still go through the view renderer.
+function todoRefreshRow(id) {
+  const task = todoFind(id), old = todoTaskRow(id);
+  if (todoTrash || z !== "todo" || !old || task?.status !== "todo" ||
+      todoSubEditor || todoSubDrag || todoViewKey !== todoKey()) {
+    K();
+    return;
+  }
+  const row = todoOpenRow(task);
+  row.classList.toggle("is-selected", id === B);
+  todoEnhanceTask(row, task);
+  old.replaceWith(row);
+  Hn(row);
+  xi();
 }
 function En(e) {
   if (e.length === 0) return xn(`没有待办`);
   let t = yn();
   I.append(t);
-  for (let n of e) {
-    let { row: e } = $t(n, `完成`, G(n)),
-      r = n.due_at ? void 0 : hi.get(n.id);
-    (r && e.append(Si(r)), n.due_at && e.append(Tn(n)), t.append(e));
-  }
+  for (const task of e) t.append(todoOpenRow(task));
 }
 function Dn() {
   let e = wn();
@@ -363,12 +385,7 @@ function Dn() {
     },
     r = t.length ? n(`今日焦点`) : null,
     i = t.length < e.length ? n(t.length ? `其他` : null) : null;
-  for (let t of e) {
-    let e = G(t) ? r : i,
-      { row: n } = $t(t, `完成`),
-      a = t.due_at ? void 0 : hi.get(t.id);
-    (a && n.append(Si(a)), t.due_at && n.append(Tn(t)), e.append(n));
-  }
+  for (const task of e) (G(task) ? r : i).append(todoOpenRow(task));
 }
 function todoDoneRow(t) {
       let { row: e, body: r } = $t(t, `撤销完成`);

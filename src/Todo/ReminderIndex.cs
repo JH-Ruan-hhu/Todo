@@ -53,6 +53,16 @@ public sealed partial class TaskService
             ? S(item.Item,"due_at") : null;
     }
 
+    internal event Action<JsonObject>? RowChanged;
+
+    internal void PublishNotificationResult(object? result)
+    {
+        if (result is JsonObject delta && delta["taskDelta"] is not null)
+            RowChanged?.Invoke(delta);
+        else
+            Changed?.Invoke(); // A completed series can also create a successor.
+    }
+
     // A stale button must never complete a task that has since been rescheduled.
     internal bool ApplyNotification(string id,string verb,string stamp)
     {
@@ -61,17 +71,18 @@ public sealed partial class TaskService
         var target = NotificationTarget(id);
         var parent = RequireId(target.Id);
         var args = new JsonObject { ["id"]=target.Id, ["subtaskId"]=target.SubtaskId };
+        object? result;
         if (verb=="done")
         {
             if (target.SubtaskId is not null)
             {
                 args["completed"]=true;
-                Invoke("set_subtask_done",args);
+                result = Invoke("set_subtask_done",args);
             }
             else
             {
                 if (Subtasks(parent).Any(child=>!B(child,"completed"))) return false;
-                Invoke("complete_task",args);
+                result = Invoke("complete_task",args);
             }
         }
         else
@@ -81,7 +92,7 @@ public sealed partial class TaskService
             {
                 args["kind"]=verb=="tomorrow" ? "tomorrow" : "minutes";
                 args["minutes"]=verb=="60" ? 60 : 10;
-                Invoke("snooze_task",args);
+                result = Invoke("snooze_task",args);
             }
             else
             {
@@ -91,11 +102,11 @@ public sealed partial class TaskService
                     : DateTimeOffset.Now.AddMinutes(verb=="60" ? 60 : 10);
                 child["due_at"]=DateParser.Format(due);
                 child["reminded_for"]=null;
-                try { SaveSingle(parent,before); }
+                try { result = SaveSingle(parent,before); }
                 catch { RollbackRow(before); throw; }
             }
         }
-        Changed?.Invoke();
+        PublishNotificationResult(result);
         return true;
     }
 

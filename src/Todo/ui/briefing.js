@@ -64,7 +64,7 @@ function zi() {
   ((n.className = `briefing__date`), (n.textContent = b()));
   let r = document.createElement(`div`);
   r.className = `briefing__list briefing__list--simple`;
-  for (let e of Sn(R.filter((e) => e.status === `todo`))) {
+  for (let e of Sn([...todoActive.values()])) {
     let { row: t } = $t(e, `完成`, G(e));
     t.querySelector(`.task__note`)?.remove();
     let n = t.querySelector(`.task__check`);
@@ -89,7 +89,7 @@ function zi() {
 function Bi() {
   if (U) return zi();
   if (ji === 2) return Vi();
-  let e = R.filter((e) => e.status === `todo`),
+  let e = [...todoActive.values()],
     t = (e) => !!e.due_at && f(e.due_at) === 0,
     n = e.filter((e) => h(e.due_at)),
     r = e.filter((e) => t(e) && !h(e.due_at)),

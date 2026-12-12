@@ -60,6 +60,6 @@ public sealed partial class TaskService
         }
         foreach (var row in added) { positions.Add(S(row,"id"),start++); IndexRow(row); }
         ScheduleChanged?.Invoke();
-        return new JsonObject { ["addedTasks"]=Array(added) };
+        return new JsonObject { ["addedTasks"]=Array(added), ["suggestions"]=Suggestions(added) };
     }
 }

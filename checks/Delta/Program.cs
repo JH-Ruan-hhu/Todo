@@ -30,9 +30,28 @@ try
     int refreshes=0;
     service.Changed += ()=>refreshes++;
     JsonObject Change(string cmd,JsonObject args) => (JsonObject)service.Invoke(cmd,args)!;
+    int reschedules=0;
+    service.ScheduleChanged += ()=>reschedules++;
     var delta = Change("rename_task",new(){["id"]="t0",["title"]="edited"});
     Check(delta["taskDelta"]!["extra"]!.GetValue<int>()==0 && refreshes==0,"one-row response without an echo");
     Check(File.ReadAllText(file)==original && new FileInfo(overlay).Length<4096,"small edit leaves snapshot untouched");
+    Check(reschedules==0,"unrelated title edit does not restart the reminder timer");
+    var suggestion=Change("rename_task",new(){["id"]="t7",["title"]="明天上午十点交报告"});
+    Check(suggestion["suggestion"]?["due_at"] is not null,"delta supplies its own time hint");
+    var view=Change("list_tasks",new(){["includeView"]=true});
+    Check(view["taskRows"]!.AsArray().Count==4020 && view["suggestions"]!.AsArray().Count==1 &&
+          view["upcoming"]!.AsArray().Count==0,"single view snapshot with suggestions");
+    service.Invoke("skip_due_scan",new(){["ids"]=new JsonArray("t7")});
+    Check(Change("set_note_task",new(){["id"]="t7",["text"]="test"})["suggestion"] is null,"ignored hint stays ignored");
+    try { Change("rename_task",new(){["id"]="t7",["title"]="bad",["dueAt"]="invalid"}); throw new Exception("invalid time accepted"); }
+    catch (InvalidOperationException) { }
+    Check(Change("set_note_task",new(){["id"]="t7",["text"]=""})["taskDelta"]!["title"]!.GetValue<string>()=="明天上午十点交报告","failed combined edit rolls back");
+    var combined=Change("rename_task",new(){["id"]="t7",["title"]="交报告",["dueAt"]=future});
+    Check(combined["taskDelta"]!["due_at"]!.GetValue<string>()==future && combined["suggestion"] is null,
+        "one write for title and parsed time");
+    Check(Change("set_repeat_task",new(){["id"]="t7",["rule"]=new JsonObject{["rule"]="daily"}})["taskDelta"] is not null &&
+          Change("stop_repeat_task",new(){["id"]="t7"})["taskDelta"] is not null &&
+          File.ReadAllText(file)==original && reschedules==0,"editing a repeat rule stays local");
     var child = Change("rename_subtask",new(){["id"]="t0",["subtaskId"]="child",["title"]="renamed"});
     Check(child["taskDelta"]!["subtasks"]![0]!["title"]!.GetValue<string>()=="renamed" && refreshes==0,"child delta");
     try { Change("complete_task",new(){["id"]="t0"}); throw new Exception("missing confirmation"); }
@@ -40,7 +59,7 @@ try
     var sent = new List<string>();
     service.CheckReminders((id,_)=>{sent.Add(id);return true;});
     Check(sent.Count==3 && sent.Contains("subtask:t0:child") && service.NextReminder==DateTimeOffset.Parse(future),"tied deadlines and child delivery after rollback");
-    Check(JsonNode.Parse(File.ReadAllText(overlay))!["rows"]!.AsArray().Count==2,"coalesced delivery saves two parents");
+    Check(JsonNode.Parse(File.ReadAllText(overlay))!["rows"]!.AsArray().Count==3,"coalesced delivery saves two parents alongside the previous edit");
     service = new TaskService(new DataStore(root)); // restart without Flush
     service.CheckReminders((_,_)=>throw new Exception("duplicate delivery"));
     Check(service.NotificationTaskIds.Count()==3,"restart replays reminder markers");
@@ -52,6 +71,9 @@ try
     Change("restore_task",new(){["id"]="t1"});
     Change("set_due_task",new(){["id"]="t1",["dueAt"]=null});
     Check(service.NextReminder==DateTimeOffset.Parse(future),"clearing due removes scheduled entry");
+    int patches=0;
+    service.RowChanged += row => { if (row["taskDelta"] is not null) patches++; };
+    service.Changed += ()=>refreshes++;
     var needs = service.DueStamp("subtask:t0:child")!;
     Check(!service.ApplyNotification("subtask:t0:child","done","stale"),"reject stale action");
     Check(service.ApplyNotification("subtask:t0:child","10",needs) &&
@@ -62,6 +84,7 @@ try
     service.CheckReminders((_,_)=>true);
     Check(service.ApplyNotification("t3","done",past) && !service.ApplyNotification("t3","done",past),"complete action is idempotent");
     Check(service.ApplyNotification("t4","60",past) && !service.NotificationTaskIds.Any(),"one-hour reminder action");
+    Check(patches==4 && refreshes==0,"four notification actions send four deltas without a full refresh");
     string stale = File.ReadAllText(overlay);
     Change("rename_task",new(){["id"]="t0",["title"]="newest"});
     service.Flush();

@@ -2,7 +2,7 @@ function da() {}
 function oa(){return false;}
 o(`focus-new-task`,()=>{A();Ut();Wr();});
 async function pa(e, t, n) {
-  let r = R.find((t) => t.id === e),
+  let r = todoFind(e),
     i = r?.quadrant,
     a = r?.order;
   (Y(await E.setQuadrant(e, t), n, n ? M(`--dur-fast`) : void 0),
@@ -44,7 +44,7 @@ document.addEventListener(`contextmenu`, (e) => {
   )
     return;
   let n = t.closest(`[data-id]`),
-    r = n && R.find((e) => e.id === n.dataset.id);
+    r = n && todoFind(n.dataset.id);
   if (r)
     (q(r.id),
       le(
@@ -55,12 +55,12 @@ document.addEventListener(`contextmenu`, (e) => {
           rename: (e) => Hr(e),
           remove: (e) => void Pr(e),
           setTime: (e) => Cr(e),
-          clearTime: (e) => void Vr(E.setDue(e, null)),
+          clearTime: (e) => void Vr(E.setDue(e, null), e),
           star: (e, t) => wr(e, t),
           repeat: (e) => Rr(e),
           note: (e) => void rn(e),
           sortByDate: (e) => {
-            let t = R.find((t) => t.id === e);
+            let t = todoFind(e);
             fi(z === `quadrant` && t ? t.quadrant : U ? null : H);
           },
         },
@@ -131,6 +131,5 @@ async function ha() {
     ),
     z === `todo` && !V && !todoSubEditor && L.focus(),
     (await E.takeBriefing().catch(() => !1)) && Ii(),
-yi(),
     todoStartBackgroundWork());
 }

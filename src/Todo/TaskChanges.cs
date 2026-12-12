@@ -107,11 +107,59 @@ public sealed partial class TaskService
         if (pending.Count != 0) Checkpoint();
     }
 
+    // The WebView asks for all three collections once at bootstrap and after
+    // structural changes. Native callers keep their original array contract.
+    private object MutationResult(object? result,JsonObject args)
+    {
+        if (!B(args,"includeView")) return result ?? Visible();
+        if (result is JsonObject sort)
+        {
+            if (N(sort,"moved") > 0) sort["view"] = ViewSnapshot();
+            return sort;
+        }
+        return ViewSnapshot();
+    }
+
+    private JsonObject? Suggestion(JsonObject row) =>
+        Active(row) && row["due_at"] is null && !Future(row) && !skippedSuggestions.Contains(S(row,"id"))
+            ? DateParser.Parse(S(row,"title")) : null;
+
+    private JsonArray Suggestions(IEnumerable<JsonObject> rows)
+    {
+        var found = new JsonArray();
+        foreach (var row in rows)
+            if (Suggestion(row) is { } parsed)
+                found.Add(new JsonObject { ["id"]=S(row,"id"), ["parsed"]=parsed });
+        return found;
+    }
+
+    private JsonObject ViewSnapshot()
+    {
+        var visible = new JsonArray();
+        var upcoming = new JsonArray();
+        var suggestions = new JsonArray();
+        foreach (var row in Tasks)
+        {
+            if (B(row,"deleted")) continue;
+            if (Active(row) && Future(row)) { upcoming.Add(Copy(row)); continue; }
+            visible.Add(Copy(row));
+            if (Suggestion(row) is { } parsed)
+                suggestions.Add(new JsonObject { ["id"]=S(row,"id"), ["parsed"]=parsed });
+        }
+        return new JsonObject { ["taskRows"]=visible, ["upcoming"]=upcoming, ["suggestions"]=suggestions };
+    }
+
     private JsonObject? SingleTarget(string command,JsonObject args)
     {
         if (command is "rename_task" or "set_note_task" or "set_due_task" or
-            "snooze_task" or "star_task" or "delete_task" or "set_quadrant")
+            "snooze_task" or "star_task" or "delete_task" or "set_quadrant" or
+            "set_repeat_task" or "restore_repeat_task")
             return Require(args);
+        if (command == "stop_repeat_task")
+        {
+            var row = Require(args);
+            return S(row,"status") == "done" ? null : row;
+        }
         if (command is "complete_task" or "reopen_task" or "restore_task")
         {
             var row = Require(args,command == "restore_task");
@@ -125,14 +173,18 @@ public sealed partial class TaskService
         if (before is null || !JsonNode.DeepEquals(before,row))
         {
             if (before is not null) Touch(row);
+            var nextWake = NextReminder;
             SaveRows([row]);
             if (before is null) positions.Add(S(row,"id"),Rows.Count-1);
             IndexRow(row);
-            ScheduleChanged?.Invoke();
+            if (nextWake != NextReminder) ScheduleChanged?.Invoke();
         }
         // The WebView merges this one value into its existing list.
-        return new JsonObject { ["taskDelta"] = Copy(row), ["visible"] =
-            !B(row,"deleted") && (S(row,"status") == "done" || !Future(row)) };
+        return new JsonObject {
+            ["taskDelta"] = Copy(row), ["suggestion"] = Suggestion(row),
+            ["visible"] = !B(row,"deleted") && (S(row,"status") == "done" || !Future(row)),
+            ["upcoming"] = Active(row) && Future(row)
+        };
     }
 
     private void RollbackRow(JsonObject snapshot)

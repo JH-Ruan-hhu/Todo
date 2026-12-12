@@ -147,7 +147,7 @@ function Sr() {
 }
 function Cr(e) {
   let t = I.querySelector(`[data-id="${e}"]`),
-    n = R.find((t) => t.id === e);
+    n = todoFind(e);
   t &&
     n &&
     !V &&
@@ -161,7 +161,7 @@ function Cr(e) {
       makeDue: (e, t) => E.makeDue(e, t),
       today: p(),
       now: l,
-      onPick: (t) => void Vr(E.setDue(e, t.due_at)),
+      onPick: (t) => void Vr(E.setDue(e, t.due_at), e),
       onClose: () => {
         ((V = !1), t.classList.remove(`is-editing-due`));
       },

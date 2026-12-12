@@ -1,5 +1,5 @@
 function Ln() {
-  let e = R.filter((e) => e.status === `todo`).length;
+  let e = todoActive.size;
   Gt.textContent = `${b()} · ${e} 项待办`;
 }
 var Rn = document.querySelector(`#filter-chip`);
@@ -65,8 +65,7 @@ function K() {
     X.classList.contains(`is-in`) && jr(),
     Vn(),
     qn(),
-    xi(),
-    bi());
+    xi());
 }
 function Gn() {
   return z === `done`
@@ -118,11 +117,6 @@ function Yn() {
 async function Xn(e, t = null) {
   if (!(U && e === `quadrant`) && (e !== z || t !== H)) {
     ((z = e), (H = t), (B = null));
-    try {
-      R = await E.list();
-    } catch (e) {
-      Q(String(e));
-    }
     (K(),
       Yn(),
       E.setView(z).catch((e) => Q(String(e))),

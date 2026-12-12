@@ -24,11 +24,11 @@ K=function(){
   const childId=child?.dataset.subtaskId,parentId=child?.closest('.todo-subtasks')?.dataset.parentId;
   if(todoViewKey===todoKey())todoRemember();todoRendering=true;
   try{
-    todoStopVirtual();todoOriginalRender();todoRenderSubtasks();todoViewKey=todoKey();todoRestore();
+    todoResetDueClock();todoStopVirtual();todoOriginalRender();todoRenderSubtasks();todoViewKey=todoKey();todoRestore();
     if(childId&&parentId)todoTaskRow(parentId)?.querySelector('[data-subtask-id="'+CSS.escape(childId)+'"] .todo-subtask-title')?.focus({preventScroll:true});
   }finally{todoRendering=false;}
 };
-Xn=async function(...args){await todoCommitSubEditor();todoRemember();const wasTrash=todoTrash;todoTrash=false;todoTrashRows=[];await todoOriginalSwitch(...args);if(wasTrash)K();todoSave();};
+Xn=async function(...args){await todoCommitSubEditor();todoRemember();const wasTrash=todoTrash;todoTrash=false;todoTrashRows=[];await todoOriginalSwitch(...args);if(wasTrash&&todoViewKey==="trash")K();todoSave();};
 Vt=function(options){
   const cleanup=todoOriginalSettings(options), anchor=pt.children[pt.children.length-2];
   const startupRow=[...pt.querySelectorAll('.settings-row')].find(row=>row.querySelector('.settings-row__title')?.textContent==='开机自启');
@@ -66,7 +66,12 @@ let todoNativeSettings={};
 let todoPendingNotificationTask;
 async function todoOpenNotificationTask(id,subtaskId){
   if(!todoLoaded){todoPendingNotificationTask={id,subtaskId};return;}
-  Ut();await Xn('todo',null);R=subtaskId?await t('set_subtasks_expanded',{id,expanded:true}):await E.list();K();q(id);
+  Ut();
+  await Xn('todo',null);
+  if (todoTaskDirty || todoTaskRefreshing) await todoRefreshTasks();
+  if (subtaskId && todoFind(id)?.subtasks_expanded !== true)
+    await todoSubMutate('set_subtasks_expanded',{id,expanded:true});
+  q(id);
   const row=I.querySelector('[data-id="'+CSS.escape(id)+'"]');if(row)row.scrollIntoView({block:'center'});
   if(subtaskId){const child=row?.querySelector('[data-subtask-id="'+CSS.escape(subtaskId)+'"] .todo-subtask-title');child?.focus({preventScroll:true});child?.scrollIntoView({block:'nearest'});}
   todoRemember();todoSave();

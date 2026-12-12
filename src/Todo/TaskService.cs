@@ -9,6 +9,7 @@ public sealed partial class TaskService
     private JsonObject document;
     private JsonObject flat;
     private string? maintainedDay;
+    private readonly HashSet<string> skippedSuggestions;
     public event Action? Changed;
     internal event Action? BulkChanged;
     private JsonArray Rows => (JsonArray)document["tasks"]!;
@@ -33,6 +34,7 @@ public sealed partial class TaskService
         var unique = new HashSet<string>();
         if (Tasks.Any(t => S(t, "id").Length == 0 || !unique.Add(S(t, "id")))) throw new InvalidDataException("任务 ID 缺失或重复，已停止写入。");
         flat = data.ReadObject("flat-order.json", () => new JsonObject { ["ids"] = new JsonArray(), ["dragged"] = false });
+        skippedSuggestions = Ids(store.Settings["due_scan_skipped"]).ToHashSet(StringComparer.Ordinal);
         LoadChanges();
         Maintain();
     }
@@ -44,7 +46,7 @@ public sealed partial class TaskService
         switch (command)
         {
             case "create_batch": return CreateBatch(args);
-            case "list_tasks": return Visible();
+            case "list_tasks": return B(args,"includeView") ? ViewSnapshot() : Visible();
             case "list_deleted_tasks": return Array(Tasks.Where(t=>B(t,"deleted")));
             case "list_upcoming": return Array(Tasks.Where(t => Active(t) && Future(t)));
             case "data_upgraded": return true;
@@ -53,12 +55,12 @@ public sealed partial class TaskService
             case "finish_briefing": store.Set("last_briefing_date", JsonValue.Create(Today)); return null;
             case "parse_due": return DateParser.Parse(S(args, "text"));
             case "make_due": return DateParser.Make(S(args, "date"), S(args, "time"));
-            case "scan_due":
-                var skip = Ids(store.Settings["due_scan_skipped"]).ToHashSet(); var found = new JsonArray();
-                foreach (var row in Tasks.Where(t => Active(t) && t["due_at"] is null && !skip.Contains(S(t, "id"))))
-                    if (DateParser.Parse(S(row, "title")) is JsonObject parsed) found.Add(new JsonObject { ["id"] = S(row, "id"), ["parsed"] = parsed });
-                return found;
-            case "skip_due_scan": store.Set("due_scan_skipped", IdArray(Ids(store.Settings["due_scan_skipped"]).Concat(Ids(args["ids"])).Distinct())); return null;
+            case "scan_due": return Suggestions(Tasks);
+            case "skip_due_scan":
+                var skipped = Ids(args["ids"]);
+                store.Set("due_scan_skipped", IdArray(skippedSuggestions.Union(skipped)));
+                skippedSuggestions.UnionWith(skipped);
+                return null;
             case "load_draft": return store.ReadObject("draft.json", () => new JsonObject())["draft"]?.DeepClone() ?? ReadOriginalDraft();
             case "save_draft": store.WriteObject("draft.json", args["draft"]?.DeepClone() ?? new JsonObject()); return null;
             case "clear_draft": store.WriteObject("draft.json", new JsonObject()); return null;
@@ -79,7 +81,21 @@ public sealed partial class TaskService
                 case "create_task":
                     string title = Title(args); int quadrant = Quadrant(N(args, "quadrant"));
                     Rows.Add(NewTask(title,quadrant,maxOrder.GetValueOrDefault(quadrant)+1,args["dueAt"])); break;
-                case "rename_task": var rename = Require(args); rename["title"] = Title(args); Touch(rename); break;
+                case "rename_task":
+                    var rename = Require(args);
+                    // A parsed time and its new title form a single undoable write.
+                    string newTitle = Title(args);
+                    if (args.ContainsKey("dueAt"))
+                    {
+                        var parsedDue = ValidDue(args["dueAt"]);
+                        if (!JsonNode.DeepEquals(rename["due_at"],parsedDue))
+                        {
+                            rename["due_at"] = parsedDue;
+                            rename["reminded_for"] = null;
+                        }
+                    }
+                    rename["title"] = newTitle;
+                    break;
                 case "set_note_task": var note = Require(args); note["note"] = S(args, "text"); Touch(note); break;
                 case "set_due_task": var due = Require(args); due["due_at"] = ValidDue(args["dueAt"]); due["reminded_for"] = null; Touch(due); break;
                 case "snooze_task":
@@ -105,7 +121,7 @@ public sealed partial class TaskService
                 case "set_simple_mode":
                     var ids = Ids(args["ids"]); store.Set("simple_mode", args["on"]);
                     flat["ids"] = IdArray(ids); flat["dragged"] = false; store.WriteObject("flat-order.json", flat);
-                    if (!B(args, "on")) foreach (var group in ids.Select(id => Tasks.FirstOrDefault(t => S(t, "id") == id)).OfType<JsonObject>().GroupBy(t => N(t, "quadrant"))) Reindex(group); break;
+                    if (!B(args, "on")) foreach (var group in ids.Where(positions.ContainsKey).Select(id => Rows[positions[id]]!.AsObject()).GroupBy(t => N(t, "quadrant"))) Reindex(group); break;
                 case "reorder_by_date":
                     var previous = new JsonArray(); int moved = 0;
                     foreach (var group in Tasks.Where(t => Active(t) && !Future(t) && (args["quadrant"] is null || N(t, "quadrant") == N(args, "quadrant"))).GroupBy(t => N(t, "quadrant")))
@@ -116,7 +132,7 @@ public sealed partial class TaskService
                         if (moved > 0) Reindex(sorted);
                     }
                     result = new JsonObject { ["moved"] = moved, ["before"] = previous }; break;
-                case "restore_order": if (args["before"] is JsonArray positions) foreach (var pos in positions.OfType<JsonObject>()) { var row = RequireId(S(pos, "id")); row["order"] = pos["order"]?.DeepClone(); Touch(row); } break;
+                case "restore_order": if (args["before"] is JsonArray priorOrder) foreach (var pos in priorOrder.OfType<JsonObject>()) { var row = RequireId(S(pos, "id")); row["order"] = pos["order"]?.DeepClone(); Touch(row); } break;
                 case "set_repeat_task":
                     var recurring = Require(args); var rule = ValidateRule(args["rule"] as JsonObject ?? throw new InvalidOperationException("缺少循环规则"));
                     rule["series"] = Series(recurring).Length > 0 ? Series(recurring) : S(recurring, "id");
@@ -129,7 +145,7 @@ public sealed partial class TaskService
             if (creating) return SaveSingle(Rows[previousCount]!.AsObject(),null);
             if (single is not null) return SaveSingle(single,before);
             if (!JsonNode.DeepEquals(before,document)) Checkpoint();
-            else return result ?? Visible();
+            else return MutationResult(result,args);
         }
         catch
         {
@@ -141,7 +157,7 @@ public sealed partial class TaskService
         RebuildIndexes();
         ScheduleChanged?.Invoke();
         BulkChanged?.Invoke();
-        return result ?? Visible();
+        return MutationResult(result,args);
     }
 
     private JsonNode? ReadOriginalDraft()

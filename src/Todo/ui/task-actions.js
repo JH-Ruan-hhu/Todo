@@ -113,7 +113,7 @@ async function Ir(e) {
     n = z !== `done`;
   if (!t || Fr || pe())
     try {
-      let t = R.find((t) => t.id === e);
+      let t = todoFind(e);
       (Y(await (n ? E.complete(e) : E.reopen(e))),
         n && Z(Lr(t), () => E.reopen(e)));
     } catch (e) {
@@ -122,7 +122,7 @@ async function Ir(e) {
   else {
     Fr++;
     try {
-      let r = R.find((t) => t.id === e),
+      let r = todoFind(e),
         i = n ? E.complete(e) : E.reopen(e);
       (i.catch(() => {}),
         n &&
@@ -152,7 +152,7 @@ function Lr(e) {
 }
 function Rr(e) {
   let t = I.querySelector(`[data-id="${e}"]`),
-    n = R.find((t) => t.id === e);
+    n = todoFind(e);
   if (!t || !n || V) return;
   let r = n.status === `done`,
     i = r ? cn(n) : void 0;
@@ -165,7 +165,7 @@ function Rr(e) {
         ? a
           ? (sn(a)?.repeat ?? null)
           : null
-        : (R.find((t) => t.id === e)?.repeat ?? null);
+        : (todoFind(e)?.repeat ?? null);
   lt({
     anchor: o,
     taskTitle: n.title,
@@ -183,13 +183,13 @@ function Rr(e) {
       ? void 0
       : {
           value: () => {
-            let t = R.find((t) => t.id === e)?.due_at;
+            let t = todoFind(e)?.due_at;
             if (!t) return null;
             let n = new Date(t);
             return `${String(n.getHours()).padStart(2, `0`)}:${String(n.getMinutes()).padStart(2, `0`)}`;
           },
           set: async (t) => {
-            let n = R.find((t) => t.id === e);
+            let n = todoFind(e);
             if (!n) return;
             let r = null;
             if (t) {
@@ -199,7 +199,7 @@ function Rr(e) {
               r = i.due_at;
             }
             ((R = await E.setDue(e, r)),
-              K(),
+              todoRefreshRow(e),
               o().classList.add(`is-editing-due`));
           },
         },
@@ -214,7 +214,7 @@ function Rr(e) {
   });
 }
 async function zr(e) {
-  let t = R.find((t) => t.id === e)?.repeat?.series;
+  let t = todoFind(e)?.repeat?.series;
   try {
     Y(await E.skipRepeat(e));
     let n = t ? sn(t) : void 0;
@@ -227,7 +227,7 @@ async function zr(e) {
   }
 }
 async function Br(e, t) {
-  let n = R.find((t) => t.id === e)?.repeat;
+  let n = todoFind(e)?.repeat;
   try {
     ((R = await E.stopRepeat(e)),
       K(),
@@ -238,15 +238,17 @@ async function Br(e, t) {
     Q(String(e));
   }
 }
-async function Vr(e) {
+async function Vr(e, id) {
   try {
-    ((R = await e), K());
+    R = await e;
+    if (id) todoRefreshRow(id);
+    else K();
   } catch (e) {
     Q(String(e));
   }
 }
 function Hr(e) {
-  let t = R.find((t) => t.id === e),
+  let t = todoFind(e),
     n = I.querySelector(`[data-id="${e}"]`),
     r = n?.querySelector(`.task__title, .quad__text`);
   if (!t || !n || !r || V) return;
@@ -302,16 +304,15 @@ function Hr(e) {
       if (m) return;
       ((m = !0), clearTimeout(f));
       let r = i.value.trim();
-      if (!n || !r) return ((V = !1), K());
+      if (!n || !r) return ((V = !1), todoRefreshRow(e));
       (document.hasFocus() || oi(), await p());
       let a = o ? o.title || o.phrase : r;
       try {
-        (a !== t.title && (R = await E.rename(e, a)),
-          o && (R = await E.setDue(e, o.due_at)));
+        if (a !== t.title || o) R = await E.rename(e, a, o?.due_at);
       } catch (e) {
         Q(String(e));
       }
-      ((V = !1), K());
+      ((V = !1), todoRefreshRow(e));
     };
   (i.addEventListener(`keydown`, (e) => {
     e.isComposing ||

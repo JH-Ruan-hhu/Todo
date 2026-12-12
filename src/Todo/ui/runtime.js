@@ -34,10 +34,7 @@ function e(e, t = !1) {
 }
 async function t(e, t = {}, n) {
   const result = await window.__TAURI_INTERNALS__.invoke(e, t, n);
-  const rows = todoReceiveTasks(e,result);
-  if (rows === todoRows && Array.isArray(result))
-    C = await window.__TAURI_INTERNALS__.invoke("list_upcoming").catch(() => C);
-  return rows;
+  return todoReceiveTasks(e, result);
 }
 var n;
 (function (e) {
@@ -165,14 +162,13 @@ var C = [];
 function w() {
   return C;
 }
-async function T(e, n) { return t(e, n); }
+async function T(e, n) { return t(e, { ...n, includeView: true }); }
 var E = {
     list: () => T(`list_tasks`),
     create: (e, t, n = null) =>
       T(`create_task`, { title: e, quadrant: t, dueAt: n }),
     parseDue: (e) => t(`parse_due`, { text: e }),
     makeDue: (e, n) => t(`make_due`, { date: e, time: n }),
-    scanDue: () => t(`scan_due`),
     skipDueScan: (e) => t(`skip_due_scan`, { ids: e }),
     setDue: (e, t) => T(`set_due_task`, { id: e, dueAt: t }),
     snooze: (e, t, n) => T(`snooze_task`, { id: e, kind: t, minutes: n }),
@@ -183,7 +179,7 @@ var E = {
       T(`set_quadrant`, { id: e, q: t, order: n }),
     setNote: (e, t) => T(`set_note_task`, { id: e, text: t }),
     reorder: (e, t, n) => T(`reorder_task`, { id: e, anchor: t, after: n }),
-    rename: (e, t) => T(`rename_task`, { id: e, title: t }),
+    rename: (id, title, dueAt) => T(`rename_task`, dueAt === undefined ? { id, title } : { id, title, dueAt }),
     remove: (e) => T(`delete_task`, { id: e }),
     restore: (e) => T(`restore_task`, { id: e }),
     setRepeat: (e, t) => T(`set_repeat_task`, { id: e, rule: t }),
@@ -222,10 +218,7 @@ var E = {
     setSimpleMode: (e, t) => T(`set_simple_mode`, { on: e, ids: t }),
     setQuadrantNames: (e) => t(`set_quadrant_names`, { names: e }),
     setGrain: (e) => t(`set_grain`, { grain: e }),
-    reorderByDate: async (e) => {
-      let n = await t(`reorder_by_date`, { quadrant: e });
-      return ((n.tasks = await T(`list_tasks`)), n);
-    },
+    reorderByDate: (quadrant) => T(`reorder_by_date`, { quadrant }),
     restoreOrder: (e) => T(`restore_order`, { before: e }),
     saveFlatByDate: (e, n, r) =>
       t(`save_flat_by_date`, { ids: e, moved: n, undo: r }),

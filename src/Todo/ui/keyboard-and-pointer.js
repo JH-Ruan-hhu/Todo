@@ -90,7 +90,7 @@ I.addEventListener(`click`, (e) => {
   }
   if (t.closest(`.task__due-clear`)) {
     let e = t.closest(`[data-id]`)?.dataset.id;
-    e && Vr(E.setDue(e, null));
+    e && Vr(E.setDue(e, null), e);
     return;
   }
   let r = t.closest(`.task__suggest-yes`),

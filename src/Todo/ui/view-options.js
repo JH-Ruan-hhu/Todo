@@ -43,7 +43,7 @@ async function li(e) {
   let t;
   if (e) {
     Xt = await E.flatOrder().catch(() => []);
-    let e = R.filter((e) => e.status === `todo`);
+    let e = [...todoActive.values()];
     t = Cn((Xt.length ? Sn(e) : Zt()).map((e) => e.id));
   } else t = wn().map((e) => e.id);
   ((R = await E.setSimpleMode(e, t)),
@@ -143,7 +143,7 @@ function pi(e) {
     (e) => {
       let t = e.target.closest(`.repeat-ico`),
         n = t?.closest(`[data-id]`)?.dataset.id,
-        r = n ? R.find((e) => e.id === n) : void 0;
+        r = n ? todoFind(n) : void 0;
       t &&
         r &&
         !be() &&
@@ -164,24 +164,9 @@ function mi(e) {
   }));
 var hi = new Map(),
   gi = document.querySelector(`#suggest-row`),
-  _i = document.querySelector(`#suggest-pill`),
-  vi;
-async function yi() {
-  let e = await E.scanDue().catch(() => null);
-  if (!e) return;
-  let t = new Map(e.map((e) => [e.id, e.parsed])),
-    n =
-      t.size === hi.size &&
-      [...t].every(([e, t]) => hi.get(e)?.due_at === t.due_at);
-  ((hi = t), xi(), !n && z === `todo` && !V && K());
-}
-function bi() {
-  (clearTimeout(vi), (vi = window.setTimeout(() => void yi(), 400)));
-}
+  _i = document.querySelector(`#suggest-pill`);
 function xi() {
-  let e = [...hi.keys()].filter((e) =>
-    R.some((t) => t.id === e && t.status === `todo` && !t.due_at),
-  ).length;
+  const e = hi.size;
   ((gi.hidden = e === 0 || z !== `todo`),
     (_i.textContent = `${e} 项可能带时间`));
 }
@@ -218,11 +203,12 @@ function Si(e) {
 }
 async function Ci(e) {
   let t = hi.get(e);
-  t && (hi.delete(e), await Vr(E.setDue(e, t.due_at)), xi());
+  if (t) await Vr(E.setDue(e, t.due_at), e);
 }
 async function wi(e) {
-  (hi.delete(e),
-    await E.skipDueScan([e]).catch((e) => Q(String(e))),
-    K(),
-    xi());
+  try {
+    await E.skipDueScan([e]);
+    hi.delete(e);
+    todoRefreshRow(e);
+  } catch (error) { Q(String(error)); }
 }

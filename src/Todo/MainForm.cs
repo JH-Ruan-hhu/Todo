@@ -100,6 +100,7 @@ public sealed class MainForm : Form
         edge = new EdgeWindow(this, Emit, () => { if(!closing) {geometryTimer.Stop();geometryTimer.Start();} });
         edge.Configure(data.Settings);
         tasks.Changed += () => Emit("tasks-changed",null);
+        tasks.RowChanged += delta => Emit("tasks-changed",delta);
         tasks.ScheduleChanged += ScheduleReminder;
         tasks.BulkChanged += () => notifications?.KeepTasks(tasks.NotificationTaskIds);
         tasks.Withdraw += id => notifications?.WithdrawTask(id);
@@ -257,7 +258,22 @@ public sealed class MainForm : Form
         if(name=="window-hidden")ConcealRenderer();
         if(IsDisposed||web is null)return;
         if(rendererConcealed&&(name is "tasks-changed" or "dnd-changed" or "pinned-changed" or "backdrop-changed" or "suppression-changed"))
-        {deferredRendererEvents[name]=payload;return;}
+        {
+            // A pending full refresh supersedes all row edits. Otherwise keep
+            // the latest notification action per parent while WebView sleeps.
+            if (name=="tasks-changed" && payload is JsonObject delta)
+            {
+                if (!deferredRendererEvents.TryGetValue(name,out var saved))
+                    deferredRendererEvents[name] = saved = new Dictionary<string,JsonObject>();
+                if (saved is Dictionary<string,JsonObject> rows)
+                {
+                    rows[delta["taskDelta"]!["id"]!.GetValue<string>()] = delta;
+                    if (rows.Count > 64) deferredRendererEvents[name] = null;
+                }
+            }
+            else deferredRendererEvents[name]=payload;
+            return;
+        }
         web.PostWebMessageAsJson(JsonSerializer.Serialize(new{ @event=name,payload }));
     }
     private void WakeRenderer()
@@ -265,7 +281,16 @@ public sealed class MainForm : Form
         rendererConcealed=false;rendererSleep?.Cancel();rendererSleep?.Dispose();rendererSleep=null;
         if(webController is null||closing)return;
         web?.Resume();webController.IsVisible=Visible;
-        if(web is not null&&deferredRendererEvents.Count>0){var pending=deferredRendererEvents.ToArray();deferredRendererEvents.Clear();foreach(var (name,payload) in pending)web.PostWebMessageAsJson(JsonSerializer.Serialize(new{@event=name,payload}));}
+        if(web is not null && deferredRendererEvents.Count>0)
+        {
+            var pending=deferredRendererEvents.ToArray();
+            deferredRendererEvents.Clear();
+            foreach(var (name,value) in pending)
+            {
+                object? payload = value is Dictionary<string,JsonObject> rows ? rows.Values.ToArray() : value;
+                web.PostWebMessageAsJson(JsonSerializer.Serialize(new{@event=name,payload}));
+            }
+        }
     }
     private void ConcealRenderer()
     {
@@ -380,8 +405,7 @@ public sealed class MainForm : Form
                     MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes
                     && tasks.DueStamp(id)==stamp && tasks.NotificationTaskIds.Contains(id))
                 {
-                    tasks.Invoke("complete_task",new(){["id"]=id,["confirm_subtasks"]=true});
-                    Emit("tasks-changed",null);
+                    tasks.PublishNotificationResult(tasks.Invoke("complete_task",new(){["id"]=id,["confirm_subtasks"]=true}));
                 }
             }
             catch(Exception ex) { MessageBox.Show("通知操作未保存。"+ex.Message,"Todo",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
@@ -477,6 +501,7 @@ public sealed class MainForm : Form
         if (ready && !closing && (m.Msg == 0x1E || (m.Msg == 0x218 && m.WParam.ToInt32() is 7 or 18)))
         {
             retryAfter = default;
+            if (!rendererConcealed) Emit("clock-changed",null);
             reminderTimer.Stop();
             reminderTimer.Interval = 100;
             reminderTimer.Start();
