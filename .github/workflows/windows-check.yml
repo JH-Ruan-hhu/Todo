@@ -1,10 +1,11 @@
 name: Windows checks and installer
 on:
   push:
-    branches: [codex/todo-v1.3.3]
+    branches: [codex/todo-v1.3.4]
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   check:
     runs-on: windows-latest
@@ -33,20 +34,59 @@ jobs:
       - name: Check reminder layout and paste options through WebView2
         timeout-minutes: 2
         run: dotnet run --no-build --project checks/Subtasks/Subtasks.csproj -c Release -- paste
+      - name: Get the previous release candidate for differential packaging
+        uses: actions/download-artifact@v6
+        id: previous
+        if: github.event_name == 'push'
+        continue-on-error: true # Retention of the previous run is finite.
+        with:
+          name: Todo-v1.3.3-windows-x64
+          path: artifacts/previous
+          run-id: 48988458598
+          github-token: ${{ github.token }}
+      - name: Install verified 1.3.3 in an isolated directory
+        if: steps.previous.outcome == 'success'
+        run: ./checks/upgrade-check.ps1 -Prepare
       - name: Build installer
         shell: pwsh
         run: |
           $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path -LiteralPath $compiler)) { choco install nsis --yes --no-progress }
-          ./build.ps1 -NsisPath $compiler
-          Get-FileHash delivery/Todo-v1.3.3-setup.exe | Format-List
+          $options=@{}
+          if ('${{ steps.previous.outcome }}' -eq 'success') { $options['UpgradeBase']=Join-Path $PWD 'artifacts/upgrade-check/Todo' }
+          ./build.ps1 -NsisPath $compiler @options
       - name: Check overwrite install in an isolated profile
         timeout-minutes: 3
         run: ./checks/installer-check.ps1
+      - name: Verify the small update against the complete published files
+        if: steps.previous.outcome == 'success'
+        timeout-minutes: 3
+        run: ./checks/upgrade-check.ps1
+      - uses: actions/upload-artifact@v6
+        if: steps.previous.outcome == 'success'
+        with:
+          name: Todo-v1.3.4-upgrade-from-1.3.3
+          path: |
+            delivery/Todo-v1.3.4-from-1.3.3-setup.exe
+            delivery/Todo-from-1.3.3-build.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v6
         with:
-          name: Todo-v1.3.3-windows-x64
+          name: Todo-v1.3.4-windows-x64
           path: |
-            delivery/Todo-v1.3.3-setup.exe
+            delivery/Todo-v1.3.4-setup.exe
             delivery/Todo-build.json
+          if-no-files-found: error
+      - name: Build and check the .NET Desktop dependent installer
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          ./build.ps1 -NsisPath "${env:ProgramFiles(x86)}\NSIS\makensis.exe" -Lite
+          ./checks/installer-check.ps1 -Lite
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Todo-v1.3.4-lite-windows-x64
+          path: |
+            delivery/Todo-v1.3.4-lite-setup.exe
+            delivery/Todo-lite-build.json
           if-no-files-found: error

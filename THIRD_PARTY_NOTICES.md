@@ -11,16 +11,9 @@
 
 上游素材及提取内容的权利仍属于原权利人。本仓库未为这些内容另行授予 MIT、Apache 或其他开源许可，也不表示取得了将其重新许可的授权。
 
-## MiSans
+## 字体
 
-MiSans 字体来自小米官方分发，字形与文件保持原样。
-
-- 官方来源：https://hyperos.mi.com/font-download/MiSans.zip
-- 随仓库保留原始协议：`src/Todo/fonts/MiSans-License.pdf`
-- 字体声明：`src/Todo/fonts/NOTICE.txt`
-- 各字体来源与 SHA-256：`src/Todo/fonts/provenance.json`
-
-安装包中包含字体协议与声明；字体仍按原协议使用。
+自 v1.3.4 起使用 Windows 已安装的系统字体，安装包不再分发第三方字体。历史版本的字体声明和许可保留在相应版本的源码中。
 
 ## Microsoft WebView2
 

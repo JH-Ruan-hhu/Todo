@@ -3,7 +3,7 @@
   window.__TAURI_INTERNALS__={
     transformCallback(fn,once=false){const id=++next;callbacks.set(id,{fn,once});return id;},
     invoke(command,args={}){
-      if(command==='plugin:app|version')return Promise.resolve('1.3.3');
+      if(command==='plugin:app|version')return Promise.resolve('1.3.4');
       if(command==='plugin:event|listen'){const id=++next;events.set(id,{event:args.event,handler:args.handler});return Promise.resolve(id);}
       if(command==='plugin:event|unlisten'){events.delete(args.eventId);return Promise.resolve();}
       return new Promise((resolve,reject)=>{const id=++next;calls.set(id,{resolve,reject});window.chrome.webview.postMessage({id,command,args});});

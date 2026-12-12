@@ -378,7 +378,7 @@ function Vt(e) {
           })
           .finally(() => void e.checkAutostart().then(S, () => {})));
     });
-  let D = Nt(`Todo`, null, `v${e.version} · 字体 MiSans`);
+  let D = Nt(`Todo`, null, `v${e.version}`);
   let ee = Nt(`开机自启`, C.el);
   return (
     ee.classList.add(`is-stacked`),

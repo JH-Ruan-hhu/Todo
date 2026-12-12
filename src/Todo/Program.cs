@@ -16,6 +16,7 @@ internal static class Program
         {
             var dir = Environment.GetEnvironmentVariable("TODO_DATA_DIR") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Todo");
             var data = new DataStore(dir);
+            Installation.RetireFontCache(dir);
             using var notifications = isolated ? null : new WindowsNotifications(dir);
             Application.Run(new MainForm(data, args.Contains("--autostart"),notifications));
         }

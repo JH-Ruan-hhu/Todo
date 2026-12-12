@@ -112,6 +112,13 @@ internal static class SubtaskChecks
       const bridge=window.__TAURI_INTERNALS__,original=bridge.invoke.bind(bridge),calls=[];
       bridge.invoke=(name,...args)=>{calls.push(name);return original(name,...args)};
       await document.fonts.ready;
+      for(const selector of ['body','#new-task','.todo-subtask-title']){
+        const family=getComputedStyle(document.querySelector(selector)).fontFamily;
+        if(!family.includes('Microsoft YaHei UI')||document.fonts.size!==0)
+          throw Error('Expected Windows fonts on '+selector+': '+family);
+      }
+      if(performance.getEntriesByType('resource').some(r=>/\.(woff2?|otf|ttf)/i.test(r.name)))
+        throw Error('Unexpected font download');
       function childLayout(row){
         const originalWidth=row.style.width;
         try {

@@ -17,7 +17,6 @@ public sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer geometryTimer = new() { Interval = 350 };
     private readonly System.Windows.Forms.Timer reminderTimer = new();
     private readonly Icon appIcon;
-    private readonly Lazy<AppFonts> fonts;
     private readonly WindowsNotifications? notifications;
     private string? pendingNotificationTask;
     private EdgeWindow? edge;
@@ -82,7 +81,7 @@ public sealed class MainForm : Form
 
     public MainForm(DataStore store, bool autostart, WindowsNotifications? notifications = null)
     {
-        data = store; fonts=new(()=>new AppFonts(Path.Combine(data.DirectoryPath,"fonts")));hideFromAltTab = data.Get("hide_from_alt_tab",false); tasks = new TaskService(data); this.notifications = notifications;
+        data = store; hideFromAltTab = data.Get("hide_from_alt_tab",false); tasks = new TaskService(data); this.notifications = notifications;
         if (notifications is not null) { notifications.TaskActivated += NotificationActivated;notifications.DeliveryFailed+=NotificationFailed;if(notifications.TakePendingTask() is string pending)pendingNotificationTask=pending; }
         Text = "Todo"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false;
         AutoScaleMode = AutoScaleMode.Dpi; StartPosition = FormStartPosition.Manual;
@@ -104,7 +103,7 @@ public sealed class MainForm : Form
         tasks.ScheduleChanged += ScheduleReminder;
         tasks.BulkChanged += () => notifications?.KeepTasks(tasks.NotificationTaskIds);
         tasks.Withdraw += id => notifications?.WithdrawTask(id);
-        tray.Icon = appIcon; tray.Text = "Todo v1.3.3";
+        tray.Icon = appIcon; tray.Text = "Todo v1.3.4";
         tray.DoubleClick += (_, _) => ShowManual();
         tray.ContextMenuStrip = BuildTray(); tray.Visible = true;
         MigrateAutostart();
@@ -128,7 +127,7 @@ public sealed class MainForm : Form
         pin.Click += (_,_) => {data.Set("pinned",JsonValue.Create(pin.Checked));edge!.Configure(data.Settings);Emit("pinned-changed",pin.Checked);};menu.Items.Add(pin);
         var quiet = new ToolStripMenuItem("勿扰模式") {CheckOnClick=true,Checked=data.Get("dnd",false)};
         quiet.Click += (_,_) => SetDnd(quiet.Checked);menu.Items.Add(quiet);
-        menu.Opening += (_,_) => {menu.Font=fonts.Value.Menu;pin.Checked=data.Get("pinned",false);quiet.Checked=data.Get("dnd",false);};
+        menu.Opening += (_,_) => {pin.Checked=data.Get("pinned",false);quiet.Checked=data.Get("dnd",false);};
         menu.Items.Add("暂停提醒 1 小时",null,(_,_) => { remindersPausedUntil=DateTimeOffset.Now.AddHours(1); ScheduleReminder(); });
         menu.Items.Add("打开数据文件夹",null,(_,_) => Process.Start(new ProcessStartInfo("explorer.exe",data.DirectoryPath){UseShellExecute=true}));
         menu.Items.Add(new ToolStripSeparator());
@@ -166,9 +165,8 @@ public sealed class MainForm : Form
                 if(relative.Contains("..")){e.Response=core.Environment.CreateWebResourceResponse(null,403,"Blocked","");return;}
                 var resourceKey="web/"+relative.Replace('\\','/');
                 var stream=resources.TryGetValue(resourceKey,out string? resourceName)?assembly.GetManifestResourceStream(resourceName):null;
-                string type=Path.GetExtension(relative) switch {".html"=>"text/html; charset=utf-8",".js"=>"text/javascript; charset=utf-8",".css"=>"text/css; charset=utf-8",".woff2"=>"font/woff2",".otf"=>"font/otf",_=>"application/octet-stream"};
-                string cache=type.StartsWith("font/",StringComparison.Ordinal)?"public, max-age=31536000, immutable":"no-store";
-                e.Response=core.Environment.CreateWebResourceResponse(stream,stream is null?404:200,stream is null?"Not Found":"OK","Content-Type: "+type+"\r\nCache-Control: "+cache);
+                string type=Path.GetExtension(relative) switch {".html"=>"text/html; charset=utf-8",".js"=>"text/javascript; charset=utf-8",".css"=>"text/css; charset=utf-8",_=>"application/octet-stream"};
+                e.Response=core.Environment.CreateWebResourceResponse(stream,stream is null?404:200,stream is null?"Not Found":"OK","Content-Type: "+type+"\r\nCache-Control: no-store");
             };
             core.NavigationStarting += (_,e) => {if(new Uri(e.Uri).Host!="todo.local")e.Cancel=true;};
             core.NewWindowRequested += (_,e) => e.Handled=true;
@@ -339,7 +337,7 @@ public sealed class MainForm : Form
     }
     private bool SetDnd(bool on)
     {
-        data.Set("dnd",JsonValue.Create(on));edge!.SetDnd(on);Emit("dnd-changed",on);tray.Text=on?"Todo v1.3.3 · 勿扰":"Todo v1.3.3";return on;
+        data.Set("dnd",JsonValue.Create(on));edge!.SetDnd(on);Emit("dnd-changed",on);tray.Text=on?"Todo v1.3.4 · 勿扰":"Todo v1.3.4";return on;
     }
     private void SetAltTabHidden(bool hidden)
     {
@@ -485,7 +483,6 @@ public sealed class MainForm : Form
         try { tasks.Flush(); }
         catch(Exception error) when(error is IOException or UnauthorizedAccessException)
         { Trace.TraceError(error.ToString()); } // The pending file remains durable.
-        if(fonts.IsValueCreated)fonts.Value.Dispose();
     }
     protected override void Dispose(bool disposing){if(disposing)DisposeResources();base.Dispose(disposing);}
     protected override void WndProc(ref Message m)

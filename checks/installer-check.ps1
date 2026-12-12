@@ -1,13 +1,14 @@
-param([switch]$MeasureMemory,[string]$Version)
+param([switch]$MeasureMemory,[string]$Version,[switch]$Lite)
+$suffix=if($Lite){'-lite'}else{''}
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if(!$Version){[xml]$project=Get-Content -LiteralPath (Join-Path $workspace 'src\Todo\Todo.csproj') -Raw;$Version=[string]$project.Project.PropertyGroup.Version}
-$root=Join-Path $workspace ('artifacts\installer-check-'+$Version)
+$root=Join-Path $workspace ('artifacts\installer-check-'+$Version+$suffix)
 $install=Join-Path $root 'Todo'
 $profile=Join-Path $root 'data'
 [IO.Directory]::CreateDirectory($profile)|Out-Null
 $env:TODO_DATA_DIR=$profile
-$setup=Join-Path $workspace ('delivery\Todo-v'+$Version+'-setup.exe')
+$setup=Join-Path $workspace ('delivery\Todo-v'+$Version+$suffix+'-setup.exe')
 $checks=[Collections.Generic.List[string]]::new()
 function Assert-Check([bool]$ok,[string]$name){if(!$ok){throw $name};$checks.Add($name)}
 function Install-Test {
@@ -24,10 +25,17 @@ try {
     Assert-Check ((Get-Item -LiteralPath $app).VersionInfo.ProductVersion -eq $Version) ('Installed application has version '+$Version)
     Assert-Check (Test-Path -LiteralPath (Join-Path $install 'Todo.dll')) 'Installed application uses file-backed assemblies'
     [IO.File]::WriteAllText((Join-Path $install 'unrelated.txt'),'preserve')
+    Assert-Check ((Test-Path -LiteralPath (Join-Path $install 'coreclr.dll')) -eq (!$Lite)) 'Correct runtime variant'
+    Assert-Check (!(Test-Path -LiteralPath (Join-Path $install 'licenses\MiSans-License.pdf'))) 'No packaged font license on clean install'
+    $cache=Join-Path $profile 'fonts'
+    [IO.Directory]::CreateDirectory($cache)|Out-Null
+    $unrelated=Join-Path $cache 'MiSans-Regular.otf'
+    [IO.File]::WriteAllText($unrelated,'unrelated')
     $running=Start-Process -FilePath $app -WindowStyle Hidden -PassThru
     Start-Sleep -Milliseconds 3500
     Assert-Check (!$running.HasExited) 'Installed program runs before the overwrite update'
     Install-Test
+    Assert-Check ([IO.File]::ReadAllText($unrelated) -eq 'unrelated') 'Preserves unrelated user files with the previous cache name'
     Assert-Check ($running.HasExited) 'Overwrite installer gracefully closes the running installed program'
     $tasks=Get-Content -LiteralPath (Join-Path $profile 'tasks.json') -Raw | ConvertFrom-Json
     $settings=Get-Content -LiteralPath (Join-Path $profile 'settings.json') -Raw | ConvertFrom-Json

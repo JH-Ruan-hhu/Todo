@@ -1,4 +1,17 @@
-# Todo v1.3.3
+# Todo v1.3.4
+
+## 1.3.4 安装包精简
+
+- 主界面使用系统字体，中文优先使用 Microsoft YaHei UI。托盘菜单沿用 Windows 默认菜单字体。安装包不再嵌入 MiSans 或下载字体。
+- 更新时保留任务、提醒和设置。仅清理旧版在 Todo 数据目录创建的、内容校验匹配的字体缓存，不处理 Windows 安装的字体。
+
+| 文件名后缀 | 适用情况 |
+| --- | --- |
+| `-from-1.3.3-setup.exe` | 已安装 1.3.3 完整版。复用现有运行时，仅包含变化的应用文件。版本不匹配时停止安装。 |
+| `-lite-setup.exe` | 新安装或覆盖轻量版。要求已安装 .NET 10 Desktop Runtime x64。 |
+| `Todo-v1.3.4-setup.exe` | 完整安装、修复或从其他旧版覆盖。自带 .NET 运行时。 |
+
+三个包都使用本机 WebView2。只需选一个。轻量版不会覆盖自带运行时的版本。
 
 ## 1.3.3 子任务显示
 
@@ -25,7 +38,7 @@
 
 [下载 Todo-v1.3.1-setup.exe](https://github.com/JH-Ruan-hhu/Todo/releases/download/v1.3.1/Todo-v1.3.1-setup.exe)，或打开 [v1.3.1 发布页](https://github.com/JH-Ruan-hhu/Todo/releases/tag/v1.3.1)。Windows x64 安装程序，包含 .NET 运行时，界面使用本机 Microsoft Edge WebView2 Runtime。
 
-以下说明和报告对应历史版本。仓库保存源码、构建脚本、所需资源及验证报告；安装包作为 Release 附件交付。个人任务、设置、WebView2 配置、构建缓存和原始诊断记录不会上传。第三方来源与字体许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+以下说明和报告对应历史版本。仓库保存源码、构建脚本、所需资源及验证报告；安装包作为 Release 附件交付。个人任务、设置、WebView2 配置、构建缓存和原始诊断记录不会上传。第三方来源与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 直接运行安装包即可安装；以后运行新版安装包，会覆盖同一个安装目录并保留原任务和设置。固定程序路径为 `%LOCALAPPDATA%\Programs\Todo\Todo.exe`，桌面和开始菜单快捷方式均指向这里。首次从旧便携版迁移时，先从托盘退出旧版，再安装；新版后续覆盖更新可正常退出运行中的 Todo。软件内的“安装更新包”、托盘入口及其执行代码已移除，没有增加在线更新检查。
 
@@ -166,7 +179,7 @@ WebView2 暂停改为串行请求和有限退避重试，检查返回值及实�
 
 ## 构建与证据
 
-安装 .NET 10 SDK、Node.js 和 NSIS 后，在根目录运行 `./build.ps1 -NsisPath "C:/路径/NSIS/Bin/makensis.exe"`。构建只交付 `delivery/Todo-v版本-setup.exe`，安装后采用目录形式。源码位于 `src/Todo`；未经修改的原版资源位于 `reverse/assets`；`tools/extract.cjs` 会从原 EXE 重新解压资源并核对 SHA-256。`reverse/recovered.js` 是由原脚本新生成的格式化文本。
+安装 .NET 10 SDK、Node.js 和 NSIS 后，在根目录运行 `./build.ps1 -NsisPath "C:/路径/NSIS/Bin/makensis.exe"`。默认输出完整安装包。加 `-Lite` 生成轻量包。加 `-UpgradeBase <已验证的 1.3.3 安装目录>` 同时生成升级包，若非主程序依赖变化则停止生成升级包。构建结果与 SHA-256 写入 `delivery`。源码位于 `src/Todo`；未经修改的原版资源位于 `reverse/assets`；`tools/extract.cjs` 会从原 EXE 重新解压资源并核对 SHA-256。`reverse/recovered.js` 是由原脚本新生成的格式化文本。
 
 上游地址：https://github.com/MoonPie-Chloe/mist-todo 。重建时使用用户提供的 v0.4.1-beta EXE 作为基准；仓库保留构建所需提取资源和来源校验，原始 EXE、原始 REA 输出及个人数据保留在本地。
 

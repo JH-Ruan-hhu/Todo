@@ -41,9 +41,10 @@ internal static class Features
     }
     static void Logic(string root)
     {
-        var fontType=typeof(MainForm).Assembly.GetType("TodoApp.AppFonts")!;
-        using(var fonts=(IDisposable)Activator.CreateInstance(fontType,Hidden|BindingFlags.Public,null,[],null)!)
-        {var font=(Font)fontType.GetProperty("Menu",Hidden)!.GetValue(fonts)!;Check(font.Name.Contains("MiSans",StringComparison.OrdinalIgnoreCase),"Embedded private native font loads as "+font.Name);}
+        var resources=typeof(MainForm).Assembly.GetManifestResourceNames();
+        Check(!resources.Any(name=>new[]{".woff2",".woff",".otf",".ttf"}.Contains(Path.GetExtension(name),StringComparer.OrdinalIgnoreCase)),
+            "No embedded browser or native font files");
+        Check(resources.Any(name=>name.Replace('\\','/')=="web/index.html")&&resources.Any(name=>name.Replace('\\','/').EndsWith("/todo.css")),"Web app and stylesheet are embedded");
         var offset=TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026,12,6));
         DateTimeOffset Now(int hour)=>new(2026,12,6,hour,0,0,offset);
         void Parse(string text,int nowHour,int day,int hour,int minute,string title)
@@ -96,8 +97,8 @@ internal static class Features
             {
                 await Until(()=>Field<bool>(host,"ready"));var web=Field<CoreWebView2>(host,"web");
                 for(int i=0;i<100;i++){if(await web.ExecuteScriptAsync("typeof window.todoCaptureState==='function' && document.fonts.status==='loaded'")=="true")break;await Task.Delay(20);}
-                var font=JsonNode.Parse(await web.ExecuteScriptAsync("({font:getComputedStyle(document.body).fontFamily,loaded:[...document.fonts].some(f=>f.family==='MiSans'&&f.status==='loaded'),input:getComputedStyle(document.querySelector('input')).fontFamily})"))!;
-                Check(font["loaded"]!.GetValue<bool>()&&font["font"]!.GetValue<string>().StartsWith("MiSans"),"Renderer uses the embedded, loaded MiSans face: "+font.ToJsonString());
+                var font=JsonNode.Parse(await web.ExecuteScriptAsync("({font:getComputedStyle(document.body).fontFamily,faces:document.fonts.size,input:getComputedStyle(document.querySelector('#new-task')).fontFamily})"))!;
+                Check(font["faces"]!.GetValue<int>()==0 && font["font"]!.GetValue<string>().Contains("Microsoft YaHei UI"),"Windows system font stack: "+font.ToJsonString());
                 Check(notifier.LastError is null,"Windows notification COM registration succeeds");
                 bool sent=notifier.ShowTask("notification-test","这是一条 Todo 系统通知检查（未完成待办）");Check(sent,"Windows accepts native notification submission: "+notifier.LastError);
                 await Task.Delay(500);
@@ -114,7 +115,7 @@ internal static class Features
                 await web.ExecuteScriptAsync("document.querySelector('#settings-btn').click()");await Task.Delay(100);
                 Check(await web.ExecuteScriptAsync("[...document.querySelectorAll('button')].some(b=>b.textContent==='安装更新包')")=="false","Settings has no package installation action");
                 await web.ExecuteScriptAsync("document.querySelector('#settings-body').scrollTop=99999");
-                using var screenshot=File.Create(Path.Combine(root,"settings-misans.png"));await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,screenshot);
+                using var screenshot=File.Create(Path.Combine(root,"settings-system-font.png"));await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,screenshot);
             }
             catch(Exception error){failure=error;}
             finally{host.GetType().GetField("quitting",Hidden)!.SetValue(host,true);host.Close();}

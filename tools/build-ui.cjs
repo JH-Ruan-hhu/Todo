@@ -30,9 +30,12 @@ const js=modules.map(name=>fs.readFileSync('src/Todo/'+name+'.js','utf8').trimEn
 if(/check_update|auto_update|检查更新|update-status|open_update_page/.test(js))throw Error('Unexpected update code');
 fs.writeFileSync(out+'/assets/app.js',js);
 const html=fs.readFileSync('src/Todo/ui/index.html','utf8');
-fs.copyFileSync('reverse/assets/assets/index-BoJUZJ0t.css',out+'/assets/index-BoJUZJ0t.css');
-fs.mkdirSync(out+'/assets/fonts',{recursive:true});
-for(const name of fs.readdirSync(out+'/assets/fonts'))if(!name.endsWith('.woff2'))fs.unlinkSync(out+'/assets/fonts/'+name);
-for(const name of fs.readdirSync('src/Todo/fonts'))if(name.endsWith('.woff2'))fs.copyFileSync('src/Todo/fonts/'+name,out+'/assets/fonts/'+name);
+// The recovered stylesheet still names the original app's web fonts.
+// Remove those references from the generated copy only.
+const cssName='index-BoJUZJ0t.css';
+const base=fs.readFileSync('reverse/assets/assets/'+cssName,'utf8')
+  .replace(/@font-face\s*\{[^}]*\}/gi,'')
+  .replace(/--font:"HarmonyOS Sans SC",\s*/, '--font:');
+fs.writeFileSync(out+'/assets/'+cssName,base);
 fs.writeFileSync(out+'/index.html',html);fs.copyFileSync('src/Todo/todo.css',out+'/assets/todo.css');
 console.log('Built Todo UI.');

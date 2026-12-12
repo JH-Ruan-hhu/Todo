@@ -19,7 +19,13 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" ""
 !define MUI_ICON "${SOURCE_DIR}\src\Todo\app.ico"
 !define MUI_UNICON "${SOURCE_DIR}\src\Todo\app.ico"
 !define MUI_WELCOMEPAGE_TITLE "安装 Todo"
+!ifdef UPGRADE
+!define MUI_WELCOMEPAGE_TEXT "将已安装的 Todo v1.3.3 更新到 v${VERSION}，保留任务和设置。"
+!else ifdef LITE
+!define MUI_WELCOMEPAGE_TEXT "轻量版需要系统已安装 .NET 10 桌面运行时（x64）。如果没有，请使用完整安装包。"
+!else
 !define MUI_WELCOMEPAGE_TEXT "将安装 Todo。已有版本会覆盖更新，任务和设置保留。"
+!endif
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Todo.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "启动 Todo"
 !insertmacro MUI_PAGE_WELCOME
@@ -49,11 +55,49 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 Section "Todo" SEC_APP
+!ifdef UPGRADE
+  ; The patch never overwrites a fresh, Lite or different-version installation.
+  ClearErrors
+  GetDLLVersion "$INSTDIR\Todo.exe" $R3 $R4
+  IfErrors wrong_base
+  IntCmp $R3 0x00010003 0 wrong_base wrong_base
+  IntCmp $R4 0x00030000 0 wrong_base wrong_base
+  IfFileExists "$INSTDIR\coreclr.dll" 0 wrong_base
+  IfFileExists "$INSTDIR\Todo.dll" 0 wrong_base
+  IfFileExists "$INSTDIR\Microsoft.Web.WebView2.Core.dll" 0 wrong_base
+  StrCpy $R5 "$INSTDIR\Todo.exe"
+  Goto prepare
+wrong_base:
+  IfSilent +2
+  MessageBox MB_OK|MB_ICONSTOP "此升级包需要已安装的 Todo v1.3.3 完整版。请改用新版完整安装包。"
+  SetErrorLevel 6
+  Abort
+!else
+!ifdef LITE
+  IfFileExists "$INSTDIR\coreclr.dll" 0 lite_ok
+  IfSilent +2
+  MessageBox MB_OK|MB_ICONSTOP "已安装的 Todo 自带运行时。请使用对应的升级包或完整安装包。"
+  SetErrorLevel 7
+  Abort
+lite_ok:
+!endif
   InitPluginsDir
   SetOutPath "$PLUGINSDIR\app"
   File /r "${APP_DIR}\*"
+  StrCpy $R5 "$PLUGINSDIR\app\Todo.exe"
+!endif
 prepare:
-  ExecWait '"$PLUGINSDIR\app\Todo.exe" --prepare-install "$INSTDIR"' $R0
+  ClearErrors
+  ExecWait '"$R5" --prepare-install "$INSTDIR"' $R0
+  IfErrors prepare_failed
+!ifdef LITE
+  ${If} $R0 < 0
+    IfSilent +2
+    MessageBox MB_OK|MB_ICONSTOP "轻量版需要 Windows x64 的 .NET 10 桌面运行时。也可以使用完整安装包。"
+    SetErrorLevel 8
+    Abort
+  ${EndIf}
+!endif
   ${If} $R0 != 0
     IfSilent prepare_failed
     MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "请先从系统托盘退出旧版 Todo，再继续安装。" IDRETRY prepare

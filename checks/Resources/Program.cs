@@ -102,8 +102,7 @@ static class ResourceChecks
   for(int i=0;i<stressCycles;i++){await Cycle(i);if(i%10==9)Save("cycling-"+(i+1));}
   await View("done");await Invoke("document.querySelector('#list').scrollTop=0");await Task.Delay(250);samples.Add(await Snapshot("after-"+stressCycles+"-cycles-raw"));samples.Add(await Snapshot("after-"+stressCycles+"-cycles",true));Save("running");
   if(!baseline){
-   var fonts=Field<object>(host,"fonts");Check(!(bool)fonts.GetType().GetProperty("IsValueCreated")!.GetValue(fonts)!,"Native MiSans is not loaded until a native menu needs it");
-   Check((await Eval("performance.getEntriesByType('resource').filter(r=>/Harmony|\\.otf/.test(r.name)).length===0"))!.GetValue<bool>(),"WebView loads no unused HarmonyOS or native OpenType fonts");
+   Check((await Eval("document.fonts.size===0 && !performance.getEntriesByType('resource').some(r=>/\\\\.(woff2?|otf|ttf)/i.test(r.name))"))!.GetValue<bool>(),"WebView uses only system fonts");
    var first=JsonSerializer.SerializeToNode(samples[0])!;var last=JsonSerializer.SerializeToNode(samples[^1])!;
    Check(last["dom"]!["jsEventListeners"]!.GetValue<int>()<=first["dom"]!["jsEventListeners"]!.GetValue<int>()+80,"Event listeners remain bounded after repeated view and settings cycles");
    Check(last["heap"]!["usedSize"]!.GetValue<double>()<first["heap"]!["usedSize"]!.GetValue<double>()+3*1024*1024,"Collected JavaScript heap does not accumulate old task views");
@@ -159,7 +158,7 @@ static class ResourceChecks
   Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);Application.EnableVisualStyles();
   baseline=args.Contains("--baseline");string label=baseline?"baseline":"candidate";double duration=0;
   for(int i=0;i<args.Length-1;i++){if(args[i]=="--output")label=args[++i];else if(args[i]=="--soak-seconds")duration=double.Parse(args[++i],System.Globalization.CultureInfo.InvariantCulture);else if(args[i]=="--cycles")stressCycles=int.Parse(args[++i]);}
-  output=Path.GetFullPath(Path.Combine("artifacts/resources-1.3.3",label));profile=Path.Combine(output,"profile");Directory.CreateDirectory(output);Environment.SetEnvironmentVariable("TODO_DATA_DIR",profile);Seed();
+  output=Path.GetFullPath(Path.Combine("artifacts/resources-1.3.4",label));profile=Path.Combine(output,"profile");Directory.CreateDirectory(output);Environment.SetEnvironmentVariable("TODO_DATA_DIR",profile);Seed();
   SystemEvents.PowerModeChanged+=PowerChanged;
   AppDomain.CurrentDomain.UnhandledException+=(_,error)=>File.WriteAllText(Path.Combine(output,"fatal.txt"),error.ExceptionObject.ToString());
   Exception? failure=null;bool finished=false;using(host=new MainForm(new DataStore(profile),false))

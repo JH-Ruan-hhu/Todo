@@ -60,6 +60,25 @@ internal static class Installation
         }
         finally{foreach(var process in running)process.Dispose();}
     }
+    // Only the private copy written by older Todo builds, never a system font.
+    internal static void RetireFontCache(string dataDirectory)
+    {
+        try
+        {
+            var dir = new DirectoryInfo(Path.Combine(dataDirectory,"fonts"));
+            if (!dir.Exists || dir.Attributes.HasFlag(FileAttributes.ReparsePoint)) return;
+            var file = new FileInfo(Path.Combine(dir.FullName,"MiSans-Regular.otf"));
+            if (!file.Exists || file.Attributes.HasFlag(FileAttributes.ReparsePoint) || file.Length != 6569336) return;
+            const string oldFont = "8E9CAA6F34F27C6BAAD1ECF0058CC13E1801EFFF698BC23E6E0B095D9A9ED9CB";
+            using (var stream = file.OpenRead())
+                if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)) != oldFont) return;
+            file.Delete();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            // A locked cache must never block startup.
+        }
+    }
     static void BackupData()
     {
         string source=DataDirectory;if(!Directory.Exists(source))return;
