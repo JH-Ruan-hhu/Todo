@@ -1,0 +1,80 @@
+.todo-blacklist{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:7px;opacity:.8;margin-top:8px}
+.todo-resize{position:fixed;z-index:10000;touch-action:none}
+.todo-resize-n,.todo-resize-s{left:14px;right:14px;height:6px;cursor:ns-resize}
+.todo-resize-n{top:0}.todo-resize-s{bottom:0}
+.todo-resize-w,.todo-resize-e{top:14px;bottom:14px;width:6px;cursor:ew-resize}
+.todo-resize-w{left:0}.todo-resize-e{right:0}
+.todo-resize-nw,.todo-resize-ne,.todo-resize-sw,.todo-resize-se{width:14px;height:14px}
+.todo-resize-nw{left:0;top:0;cursor:nwse-resize}.todo-resize-ne{right:0;top:0;cursor:nesw-resize}
+.todo-resize-sw{left:0;bottom:0;cursor:nesw-resize}.todo-resize-se{right:0;bottom:0;cursor:nwse-resize}
+:root{color-scheme:light dark}
+.todo-setting-select{font:inherit;color:inherit;background-color:var(--menu-bg);border:1px solid var(--border);border-radius:7px;padding:5px 8px;min-width:96px}
+@font-face{font-family:"MiSans";src:url("/assets/fonts/MiSans-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"MiSans";src:url("/assets/fonts/MiSans-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"MiSans";src:url("/assets/fonts/MiSans-Bold.woff2") format("woff2");font-weight:600 700;font-style:normal;font-display:swap}
+:root{--font:"MiSans","Segoe UI Variable","Segoe UI","Microsoft YaHei UI",sans-serif;font-size-adjust:from-font}
+.todo-sub-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:20px;padding:2px;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:default}
+.todo-sub-icon .icon{width:14px;height:14px;flex:none}
+.todo-sub-icon:hover,.todo-sub-icon:focus-visible{background:var(--card-hover)}
+.todo-sub-icon:focus-visible,.todo-subtask-link:focus-visible,.todo-subtask-title:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.todo-add-child{position:relative;width:20px;height:16px;padding:1px;opacity:0;align-self:flex-start;margin-left:-4px}
+.todo-add-child::before{content:"";position:absolute;inset:-4px -2px}
+.task:is(:hover,:focus-within)>.todo-add-child,.todo-add-child:focus-visible{opacity:.7;pointer-events:auto}
+.todo-main-line{display:flex;align-items:center;gap:4px;min-width:0}
+.todo-main-line>.task__title{flex:1;min-width:0;width:auto;max-width:100%!important}
+.todo-child-count{flex:none;font-size:11px;line-height:18px;white-space:nowrap;color:var(--text);opacity:var(--text-aux-opacity);font-variant-numeric:tabular-nums}
+.quad__item>.todo-child-count{margin-left:3px;font-size:10px}
+.quad__text{min-width:0}
+.todo-child-toggle{width:16px;height:18px;padding:1px;margin-left:-2px}
+.todo-child-toggle[aria-expanded=true] .icon{rotate:90deg}
+.todo-subtasks{margin-left:12px;margin-inline-end:-16px;padding-top:5px;min-width:0;font-size:12px;line-height:1.5}
+.todo-subtask-items{position:relative;list-style:none;margin:0;padding:0}
+.todo-subtask{position:relative;display:grid;grid-template-columns:15px minmax(0,1fr) 18px;align-items:start;column-gap:4px;min-height:25px;padding:3px 0;box-sizing:border-box;scroll-margin:6px;line-height:18px}
+.todo-subtask-copy{min-width:0}
+.todo-subtask-time{display:block;font-size:10px;line-height:15px;color:var(--text);opacity:var(--text-aux-opacity);font-variant-numeric:tabular-nums}
+.todo-subtask-time.is-overdue{color:var(--danger);opacity:.9}
+.todo-subtask-title{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;padding-top:1px;font-weight:400}
+.todo-subtask-check{appearance:auto;accent-color:var(--accent);width:13px;height:13px;margin:3px 0 0;cursor:default}
+.is-child-done .todo-subtask-title{text-decoration:line-through;opacity:var(--text-aux-opacity)}
+.todo-subtask-grip,.todo-subtask-delete{width:18px;height:20px;opacity:0;padding:2px}
+.todo-subtask:is(:hover,:focus-within)>.todo-subtask-grip,.todo-subtask:is(:hover,:focus-within)>.todo-subtask-delete{opacity:.6;pointer-events:auto}
+.todo-subtask-delete:hover{color:var(--danger);opacity:1}
+.todo-subtask-grip{position:absolute;inset-inline-start:-22px;top:3px;cursor:grab;touch-action:none;user-select:none}
+.todo-child-dragging,.todo-child-dragging *{cursor:grabbing!important}
+.is-child-dragging{z-index:2;opacity:.65;pointer-events:none}
+.todo-subtask-items[data-drop]::after{content:"";position:absolute;inset-inline:0;top:var(--child-drop-y);height:1px;background:var(--accent);pointer-events:none}
+.todo-subtask-footer{min-width:0}
+.todo-subtask-add{width:auto;gap:4px;padding:2px 0;opacity:var(--text-aux-opacity);font-size:11px;height:24px}
+.todo-subtask-editor{display:flex;min-width:0;align-items:center;gap:4px;margin:1px 0}
+.todo-subtask-editor .todo-subtask-input{width:100%;min-width:0;flex:1;border:0;border-bottom:1px solid var(--accent);background:transparent;color:inherit;font:inherit;font-size:12px;padding:1px 0;box-sizing:border-box}
+.todo-subtask-editor .todo-subtask-input:focus{outline:none}
+.todo-subtask>.todo-subtask-editor{grid-column:2 / 3}
+.todo-subtask-save,.todo-subtask-link{background:transparent;border:0;color:var(--accent);font:inherit;font-size:11px;padding:2px 0;white-space:nowrap;flex:none;cursor:default}
+.todo-subtask-feedback{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--text);font-size:11px;opacity:.85}
+.todo-subtask-feedback:empty{display:none}
+.todo-sub-confirm{max-width:min(300px,calc(100vw - 32px));box-sizing:border-box;background:var(--menu-bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:18px;font:inherit;font-size:13px}
+.todo-sub-confirm::backdrop{background:rgb(0 0 0 / .2)}
+.todo-sub-confirm p{margin:0;line-height:1.7}
+.todo-confirm-actions{display:flex;justify-content:flex-end;gap:16px;margin-top:16px}
+.todo-confirm-actions button{background:transparent;color:var(--accent);border:0;border-radius:4px;font:inherit;padding:5px}
+.todo-confirm-actions button:focus-visible{outline:1px solid var(--accent)}
+.todo-trash-heading{display:flex;align-items:center;justify-content:space-between;margin:4px 12px 8px;font-size:13px}
+.todo-trash-summary{font-size:11px;opacity:var(--text-aux-opacity)}
+.todo-trash-task{cursor:default}
+.todo-visually-hidden{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(forced-colors:active){.todo-subtask-items[data-drop]::after{background:Highlight}.todo-subtask-check{accent-color:auto}}
+html,body{overflow:hidden}
+.view,.settings-body,.briefing__body{scrollbar-width:none}
+.view::-webkit-scrollbar,.settings-body::-webkit-scrollbar,.briefing__body::-webkit-scrollbar{display:none;width:0;height:0}
+.vscroll{display:none!important}
+.task__title,.quad__text{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-height:none}
+.task__line,.todo-main-line{align-items:flex-start}
+.task__line>.task__title{flex:1;min-width:0}
+.task__due-clear{display:grid;visibility:hidden;pointer-events:none}
+.task:is(:hover,:focus-within) .task__due-clear{visibility:visible;pointer-events:auto}
+.quad__list{overflow:auto;scrollbar-width:none}
+.quad__list::-webkit-scrollbar{display:none}
+.todo-virtual-view{overflow-anchor:none}
+.todo-virtual-spacer{pointer-events:none}
+.todo-virtual-group>.todo-virtual-first{border-top-left-radius:calc(var(--radius-card) - 1px);border-top-right-radius:calc(var(--radius-card) - 1px)}
+.todo-virtual-group>.todo-virtual-last{border-bottom-left-radius:calc(var(--radius-card) - 1px);border-bottom-right-radius:calc(var(--radius-card) - 1px)}

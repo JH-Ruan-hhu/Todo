@@ -1,0 +1,67 @@
+{
+  "source": "delivery/mist-todo-v0.4.1-beta.exe",
+  "sourceSha256": "0816ec6d99543151de0b736cab5165e0ede8f93a5d656d28e58ba699b7f46363",
+  "evidence": "ev_79392f461acfa9971dc7df91e70fb6d5364126cab3a61d6a7863b8351d415f0d",
+  "images": [
+    {
+      "width": 16,
+      "height": 16,
+      "colorCount": 0,
+      "planes": 1,
+      "bitCount": 32,
+      "offset": 7122456,
+      "bytes": 691,
+      "sha256": "b9a13d18ac198c4319877188ffdeea89532032d82e27e7f5c87cc99f2c4a91ed"
+    },
+    {
+      "width": 24,
+      "height": 24,
+      "colorCount": 0,
+      "planes": 1,
+      "bitCount": 32,
+      "offset": 7123152,
+      "bytes": 1212,
+      "sha256": "548d9a75b5182d9b3f0e17f39804e8498ae5930e1fae7684aa0c9ad4d44b0a7d"
+    },
+    {
+      "width": 32,
+      "height": 32,
+      "colorCount": 0,
+      "planes": 1,
+      "bitCount": 32,
+      "offset": 7124368,
+      "bytes": 1842,
+      "sha256": "41ee3bdd8cbdee17f0dea1658da2b2f3ca48e9c13a50526d816d7a5314757536"
+    },
+    {
+      "width": 48,
+      "height": 48,
+      "colorCount": 0,
+      "planes": 1,
+      "bitCount": 32,
+      "offset": 7126216,
+      "bytes": 3413,
+      "sha256": "b91b7ac246709f554bc4c871af6a86b9e2b68965a12e48e2bdf6fde783b6fd13"
+    },
+    {
+      "width": 64,
+      "height": 64,
+      "colorCount": 0,
+      "planes": 1,
+      "bitCount": 32,
+      "offset": 7129632,
+      "bytes": 5126,
+      "sha256": "d0a8cbc9d6b39805433c45481cc2427e218ef46a2cdd2f27fafa59a43170d35f"
+    },
+    {
+      "width": 0,
+      "height": 0,
+      "colorCount": 0,
+      "planes": 1,
+      "bitCount": 32,
+      "offset": 7134760,
+      "bytes": 16663,
+      "sha256": "0ad8800d7b5cf93b57421f913a23e18b7fc3296fc0b6e96c48852f540737a972"
+    }
+  ]
+}

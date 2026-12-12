@@ -1,0 +1,48 @@
+{
+  "source": "C:\\Users\\86262\\Documents\\ChatGPT\\待办\\delivery\\mist-todo-v0.4.1-beta.exe",
+  "sourceSha256": "0816ec6d99543151de0b736cab5165e0ede8f93a5d656d28e58ba699b7f46363",
+  "assets": [
+    {
+      "name": "/assets/HarmonyOSSansSC-Medium-CDda7_D8.woff2",
+      "offset": 4954997,
+      "compressedBytes": 533789,
+      "bytes": 533784,
+      "sha256": "d50088838973779dbd2d10620f428faafcad0a40a239c31fb59e68da213d0424"
+    },
+    {
+      "name": "/assets/HarmonyOSSansSC-Bold-6MKangQ-.woff2",
+      "offset": 5488829,
+      "compressedBytes": 536341,
+      "bytes": 536336,
+      "sha256": "6f31c8caaff627a2036fd7bcaaced131dbd27850e87ce874ee0e696fe6295b40"
+    },
+    {
+      "name": "/assets/index-Bg_shPVm.js",
+      "offset": 6025195,
+      "compressedBytes": 29784,
+      "bytes": 99389,
+      "sha256": "333b14d5f7026c3c923cbfae9b097e1d24790ebef45ef8c70afc7d709a57fcc9"
+    },
+    {
+      "name": "/index.html",
+      "offset": 6054990,
+      "compressedBytes": 2018,
+      "bytes": 7084,
+      "sha256": "faf0b283f94b1a2f2e658b1beb0921d4fd8e251f4cd83e6a56c346ca2621fe41"
+    },
+    {
+      "name": "/assets/HarmonyOSSansSC-Regular-jrYdnl3L.woff2",
+      "offset": 6057054,
+      "compressedBytes": 529693,
+      "bytes": 529688,
+      "sha256": "6ff93d740a578d2fbba7dc86fdd31826c08009abf88724344a9ded78c8dbe690"
+    },
+    {
+      "name": "/assets/index-BoJUZJ0t.css",
+      "offset": 6586773,
+      "compressedBytes": 11567,
+      "bytes": 74406,
+      "sha256": "dc5168c9a9a37b82ccd1a81350a94c9ecc6994a3e39d65ead94aae4781d274ea"
+    }
+  ]
+}

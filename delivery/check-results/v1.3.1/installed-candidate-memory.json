@@ -1,0 +1,120 @@
+{
+  "passed": true,
+  "executable": "%USERPROFILE%\\Documents\\ChatGPT\\\u5F85\u529E\\artifacts\\installer-check-1.3.1\\Todo\\Todo.exe",
+  "version": "1.3.1",
+  "first": {
+    "private_working_set_bytes": 118374400,
+    "private_commit_bytes": 205508608,
+    "cpu_ms": 1984.375,
+    "processes": [
+      {
+        "pid": 32972,
+        "kind": "host",
+        "private_working_set_bytes": 24330240,
+        "private_commit_bytes": 29130752,
+        "cpu_ms": 609.375
+      },
+      {
+        "pid": 11228,
+        "kind": "WebView2",
+        "private_working_set_bytes": 29532160,
+        "private_commit_bytes": 37969920,
+        "cpu_ms": 593.75
+      },
+      {
+        "pid": 30524,
+        "kind": "WebView2",
+        "private_working_set_bytes": 1699840,
+        "private_commit_bytes": 2789376,
+        "cpu_ms": 15.625
+      },
+      {
+        "pid": 31564,
+        "kind": "WebView2",
+        "private_working_set_bytes": 17702912,
+        "private_commit_bytes": 63774720,
+        "cpu_ms": 265.625
+      },
+      {
+        "pid": 26884,
+        "kind": "WebView2",
+        "private_working_set_bytes": 7094272,
+        "private_commit_bytes": 12505088,
+        "cpu_ms": 125
+      },
+      {
+        "pid": 11896,
+        "kind": "WebView2",
+        "private_working_set_bytes": 2957312,
+        "private_commit_bytes": 7831552,
+        "cpu_ms": 46.875
+      },
+      {
+        "pid": 7176,
+        "kind": "WebView2",
+        "private_working_set_bytes": 35057664,
+        "private_commit_bytes": 51507200,
+        "cpu_ms": 328.125
+      }
+    ]
+  },
+  "second": {
+    "private_working_set_bytes": 117968896,
+    "private_commit_bytes": 205008896,
+    "cpu_ms": 1984.375,
+    "processes": [
+      {
+        "pid": 32972,
+        "kind": "host",
+        "private_working_set_bytes": 24268800,
+        "private_commit_bytes": 29048832,
+        "cpu_ms": 609.375
+      },
+      {
+        "pid": 11228,
+        "kind": "WebView2",
+        "private_working_set_bytes": 29466624,
+        "private_commit_bytes": 37838848,
+        "cpu_ms": 593.75
+      },
+      {
+        "pid": 30524,
+        "kind": "WebView2",
+        "private_working_set_bytes": 1699840,
+        "private_commit_bytes": 2789376,
+        "cpu_ms": 15.625
+      },
+      {
+        "pid": 31564,
+        "kind": "WebView2",
+        "private_working_set_bytes": 17424384,
+        "private_commit_bytes": 63496192,
+        "cpu_ms": 265.625
+      },
+      {
+        "pid": 26884,
+        "kind": "WebView2",
+        "private_working_set_bytes": 7094272,
+        "private_commit_bytes": 12496896,
+        "cpu_ms": 125
+      },
+      {
+        "pid": 11896,
+        "kind": "WebView2",
+        "private_working_set_bytes": 2957312,
+        "private_commit_bytes": 7831552,
+        "cpu_ms": 46.875
+      },
+      {
+        "pid": 7176,
+        "kind": "WebView2",
+        "private_working_set_bytes": 35057664,
+        "private_commit_bytes": 51507200,
+        "cpu_ms": 328.125
+      }
+    ]
+  },
+  "checks": [
+    "Actual packaged application remains running after startup"
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "file": "MiSans-Regular.otf",
+    "bytes": 6569336,
+    "sha256": "8e9caa6f34f27c6baad1ecf0058cc13e1801efff698bc23e6e0b095d9a9ed9cb",
+    "source": "https://hyperos.mi.com/font-download/MiSans.zip"
+  },
+  {
+    "file": "MiSans-Regular.woff2",
+    "bytes": 4858624,
+    "sha256": "d704c1a932c0bd7e8a071d276cd81c0ed0c9fecfa26ac234f4bed0559fe1cb2d",
+    "source": "https://hyperos.mi.com/font-download/MiSans.zip"
+  },
+  {
+    "file": "MiSans-Medium.woff2",
+    "bytes": 4942368,
+    "sha256": "44e28ca6c2f0ca79829f192831ef87b5eec7c464f5cfb7a83467f57bb6e58114",
+    "source": "https://hyperos.mi.com/font-download/MiSans.zip"
+  },
+  {
+    "file": "MiSans-Bold.woff2",
+    "bytes": 5081104,
+    "sha256": "1c5a7515b61bc82baaa2e2c2fdae2032479fb9a99e09d4d021dc17314fc5939b",
+    "source": "https://hyperos.mi.com/font-download/MiSans.zip"
+  }
+]

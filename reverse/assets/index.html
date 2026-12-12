@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mist Todo</title>
+    <script type="module" crossorigin src="/assets/index-Bg_shPVm.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BoJUZJ0t.css">
+  </head>
+
+  <body>
+    <main class="window">
+      <!-- 按住拖动窗口：由程序自己跟着鼠标移动（不用系统拖动，免得触发 Windows 的贴靠），拖动中贴边吸附（SPEC 12.4.1） -->
+      <div class="drag-bar" id="drag-bar"></div>
+      <!-- 贴边的瞬间，靠边一侧的描边亮一下 -->
+      <div class="snap-glow" id="snap-glow" aria-hidden="true"></div>
+      <!-- 悬停窗口时才出现：设置（SPEC 12.1）、固定在最上层 -->
+      <button id="settings-btn" class="pin-btn settings-btn" type="button" title="设置" aria-label="设置"></button>
+      <button id="pin-btn" class="pin-btn" type="button" title="固定在最上层" aria-pressed="false"></button>
+
+      <header class="header">
+        <div id="info" class="info"></div>
+        <!-- 有新版本时换掉日期行（SPEC 11.3）：不占高度，不挤压下面的内容 -->
+        <div id="update-banner" class="update-banner" hidden>
+          <span id="update-banner-text"></span>
+          <span>·</span>
+          <button id="update-banner-view" type="button">查看</button>
+        </div>
+        <div id="segmented" class="segmented">
+          <span class="segmented__thumb" aria-hidden="true"></span>
+          <button class="segmented__item is-active" data-view="todo">待完成</button>
+          <button class="segmented__item" data-view="done">已完成</button>
+          <button class="segmented__item" data-view="quadrant">四象限</button>
+        </div>
+      </header>
+
+      <div id="notice" class="notice" hidden title="点击关闭"></div>
+
+      <div id="new-task-wrap" class="new-task-wrap">
+        <div class="new-task-field">
+          <svg class="new-task__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+          <!-- 影子文字：和输入框完全重叠、文字透明，只用来给识别出的时间画一条淡色下划线 -->
+          <div id="new-task-mirror" class="new-task-mirror" aria-hidden="true"></div>
+          <input id="new-task" class="new-task" type="text" placeholder="新建任务" autocomplete="off" spellcheck="false" />
+          <!-- 聚焦时才露出：快速指定象限（点击选择；Tab 循环切换） -->
+          <div id="quad-dots" class="quad-dots" role="group" aria-label="象限">
+            <button type="button" class="quad-dot" data-q="1" tabindex="-1" data-tip="立即做"></button>
+            <button type="button" class="quad-dot" data-q="2" tabindex="-1" data-tip="计划做"></button>
+            <button type="button" class="quad-dot" data-q="3" tabindex="-1" data-tip="快速处理"></button>
+            <button type="button" class="quad-dot" data-q="4" tabindex="-1" data-tip="以后再说"></button>
+          </div>
+          <!-- 离开输入框、但里面还有没保存的文字时出现（SPEC 13.2） -->
+          <span class="enter-hint" aria-hidden="true">↵ 回车保存</span>
+        </div>
+        <!-- 识别到标题里的时间时出现：点它可以改，✕ 取消识别（SPEC 10.1） -->
+        <div id="due-chip" class="due-chip" hidden>
+          <button type="button" id="due-chip-main" class="due-chip__main" title="点击修改时间"><span id="due-chip-icon"></span><span id="due-chip-label"></span></button>
+          <button type="button" id="due-chip-clear" class="due-chip__clear" aria-label="取消识别" title="取消识别">✕</button>
+        </div>
+        <!-- 按象限筛选时才出现（从四象限点"还有 N 项"进来） -->
+        <div id="filter-chip" class="filter-chip" hidden>
+          <i class="filter-chip__dot"></i>
+          <span id="filter-chip-name"></span>
+          <button type="button" id="filter-chip-clear" class="filter-chip__clear" aria-label="取消筛选" title="取消筛选">✕</button>
+        </div>
+      </div>
+
+      <!-- "N 项可能带时间"：复用撤销提示条的样式，点击滚动到第一条（SPEC 10.1，不打断） -->
+      <div class="suggest-row" id="suggest-row" hidden>
+        <button type="button" id="suggest-pill" class="toast is-in suggest-pill"></button>
+      </div>
+      <!-- 检查更新（SPEC 11）：首次询问 / 发现新版本 / 手动检查的结果。复用开工简报的卡片样式 -->
+      <section id="update-card" class="briefing update-card" hidden aria-label="检查更新"></section>
+      <div class="view-wrap">
+        <section id="list" class="view"></section>
+        <!-- 浮层式滚动条：画在窗口边距里，不占列表宽度；只在滚动/悬停时出现 -->
+        <div class="vscroll" id="vscroll" hidden><i class="vscroll__thumb"></i></div>
+      </div>
+      <!-- 早上开工简报（SPEC 10.7）：打开时占满内容区，任务列表暂时隐藏，同设置页 -->
+      <section id="briefing" class="briefing-page" hidden tabindex="-1" aria-label="开工简报">
+        <div id="briefing-top" class="briefing__top"></div>
+        <div class="view-wrap">
+          <div id="briefing-body" class="view briefing__body"></div>
+          <div class="vscroll" id="briefing-vscroll" hidden><i class="vscroll__thumb"></i></div>
+        </div>
+        <div id="briefing-foot" class="briefing__foot"></div>
+      </section>
+      <!-- 新版本页（SPEC 11.3）：点横幅的"查看"打开，结构同开工简报页 -->
+      <section id="update-page" class="briefing-page update-page" hidden tabindex="-1" aria-label="新版本">
+        <div id="update-top" class="briefing__top"></div>
+        <div class="view-wrap">
+          <div id="update-body" class="view briefing__body update-page__notes"></div>
+          <div class="vscroll" id="update-vscroll" hidden><i class="vscroll__thumb"></i></div>
+        </div>
+        <div id="update-foot" class="briefing__foot"></div>
+      </section>
+      <!-- 设置页（SPEC 12.1）：打开时整个窗口换成它，右上角的齿轮、图钉不动 -->
+      <section id="settings-page" class="settings-page" hidden tabindex="-1" aria-label="设置">
+        <div class="settings-page__top">
+          <button id="settings-back" class="settings-back" type="button" aria-label="返回"></button>
+        </div>
+        <div class="view-wrap">
+          <div id="settings-body" class="view settings-body"></div>
+          <div class="vscroll" id="settings-vscroll" hidden><i class="vscroll__thumb"></i></div>
+        </div>
+      </section>
+      <!-- 撤销提示条：完成 / 删除 / 移动象限之后弹出，3 秒后消失 -->
+      <div id="toast" class="toast" hidden role="status">
+        <span id="toast-text"></span>
+        <span class="toast__dot">·</span>
+        <button id="toast-undo" class="toast__undo" type="button">撤销</button>
+      </div>
+    </main>
+  </body>
+</html>

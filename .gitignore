@@ -1,0 +1,34 @@
+*.user
+**/bin/
+**/obj/
+.nuget/
+.dotnet/
+.build-profile/
+.npm-cache/
+artifacts/
+src/Todo/web/
+reverse/original-data/
+reverse/original-webview/
+# Keep only reproducible build inputs and provenance in the repository.
+reverse/*
+!reverse/assets/
+!reverse/recovered.js
+!reverse/original-icon.ico
+!reverse/extraction.json
+!reverse/icon-extraction.json
+!reverse/来源与校验.json
+
+# Local credentials, profiles and diagnostic data never belong in Git.
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+tasks.json
+tasks.json.bak
+settings.json
+settings.json.bak
+draft.json
+browser-state.json
+delivery/*.exe
+delivery/*.zip

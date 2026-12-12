@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows10.0.19041.0</TargetFramework><UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>Todo</AssemblyName><RootNamespace>TodoApp</RootNamespace>
+    <Version>1.3.1</Version><AssemblyVersion>1.3.1.0</AssemblyVersion><FileVersion>1.3.1.0</FileVersion><Product>Todo</Product><Title>Todo</Title>
+    <ApplicationIcon>app.ico</ApplicationIcon><ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26"/>
+    <EmbeddedResource Include="web/**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="bridge.js" LogicalName="bridge.js"/>
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico"/>
+    <EmbeddedResource Include="fonts/MiSans-Regular.otf" LogicalName="native/MiSans-Regular.otf"/>
+  </ItemGroup>
+  <Target Name="RemoveUnusedWpf" BeforeTargets="ResolveAssemblyReferences"><ItemGroup><Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'"/></ItemGroup></Target>
+</Project>

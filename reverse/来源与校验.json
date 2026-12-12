@@ -1,0 +1,13 @@
+{
+  "product": "Mist Todo",
+  "version": "v0.4.1-beta",
+  "upstream_repository": "https://github.com/MoonPie-Chloe/mist-todo",
+  "release_url": "https://github.com/MoonPie-Chloe/mist-todo/releases/tag/v0.4.1-beta",
+  "download_url": "https://github.com/MoonPie-Chloe/mist-todo/releases/download/v0.4.1-beta/mist-todo-v0.4.1-beta.exe",
+  "filename": "mist-todo-v0.4.1-beta.exe",
+  "size_bytes": 7168512,
+  "sha256": "0816ec6d99543151de0b736cab5165e0ede8f93a5d656d28e58ba699b7f46363",
+  "verified_date": "2026-12-03",
+  "binary_modified": false,
+  "delivery_note": "作者发布的原始 Windows EXE；公开仓库仅有 README 和截图，没有应用源码，本次未重新编译。"
+}

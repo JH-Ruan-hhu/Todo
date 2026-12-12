@@ -1,0 +1,456 @@
+{
+  "state": "passed",
+  "baseline": false,
+  "cycles": 80,
+  "version": "1.3.1.0",
+  "browser_version": "158.0.4370.61",
+  "elapsed_seconds": 81.3037473,
+  "soak_started": null,
+  "expected_completion": null,
+  "pid": 29624,
+  "profile": "%USERPROFILE%\\Documents\\ChatGPT\\\u5F85\u529E\\artifacts\\resources-1.3.1\\stress-candidate\\profile",
+  "checks": [
+    "Completed list bounds mounted rows for 2000 tasks",
+    "The end of the completed list remains reachable",
+    "Variable-height measurement keeps the final row fully in view",
+    "Recycle bin bounds mounted rows for 2000 tasks",
+    "Native MiSans is not loaded until a native menu needs it",
+    "WebView loads no unused HarmonyOS or native OpenType fonts",
+    "Event listeners remain bounded after repeated view and settings cycles",
+    "Collected JavaScript heap does not accumulate old task views",
+    "Hidden renderer is actually suspended",
+    "False suspension results are retried with a bounded backoff",
+    "Repeated hidden updates are coalesced before waking",
+    "Forty rapid hide/reveal cycles leave the visible renderer awake",
+    "A suspension request can be held in flight for the reversal check",
+    "An obsolete suspension completion cannot wake a newer hide request",
+    "The newest hidden state stays suspended after queued requests finish",
+    "An editing hold releases the unnecessary global pointer hook",
+    "Ending an editing hold promptly restores edge detection without waiting for maintenance",
+    "Closed and never-shown hosts release their .NET object graphs (retained 0 of 8)",
+    "Retained notification callbacks are capped without posting test notifications",
+    "Notification event objects are collectible after release (retained 0 of 160)"
+  ],
+  "samples": [
+    {
+      "phase": "done-initial",
+      "utc": "2026-12-11T10:16:54.3753192+00:00",
+      "elapsed_seconds": 3.1941592,
+      "dom": {
+        "documents": 5,
+        "jsEventListeners": 146,
+        "nodes": 453
+      },
+      "heap": {
+        "backingStorageSize": 202590,
+        "embedderHeapUsedSize": 1522192,
+        "totalSize": 2359296,
+        "usedSize": 1647284
+      },
+      "ui": {
+        "fonts": [
+          {
+            "family": "MiSans",
+            "weight": "400"
+          },
+          {
+            "family": "MiSans",
+            "weight": "600 700"
+          }
+        ],
+        "resources": [
+          "https://todo.local/assets/fonts/MiSans-Regular.woff2",
+          "https://todo.local/assets/fonts/MiSans-Bold.woff2"
+        ],
+        "rows": 9,
+        "scrollTop": 0
+      },
+      "managed_bytes": 13743808,
+      "memory": {
+        "private_resident_bytes": 176250880,
+        "private_commit_bytes": 298008576,
+        "cpu_ms": 2781.25,
+        "processes": [
+          {
+            "pid": 3464,
+            "kind": "Utility",
+            "resident": 6938624,
+            "commit": 12345344,
+            "cpu_ms": 78.125,
+            "handles": 346
+          },
+          {
+            "pid": 10380,
+            "kind": "Gpu",
+            "resident": 34369536,
+            "commit": 115515392,
+            "cpu_ms": 1109.375,
+            "handles": 648
+          },
+          {
+            "pid": 16864,
+            "kind": "Browser",
+            "resident": 29417472,
+            "commit": 37691392,
+            "cpu_ms": 500,
+            "handles": 1216
+          },
+          {
+            "pid": 23844,
+            "kind": "Utility",
+            "resident": 2928640,
+            "commit": 7798784,
+            "cpu_ms": 46.875,
+            "handles": 190
+          },
+          {
+            "pid": 26996,
+            "kind": "Renderer",
+            "resident": 44957696,
+            "commit": 61878272,
+            "cpu_ms": 375,
+            "handles": 409
+          },
+          {
+            "pid": 29624,
+            "kind": "host",
+            "resident": 57638912,
+            "commit": 62779392,
+            "cpu_ms": 671.875,
+            "handles": 440
+          }
+        ]
+      }
+    },
+    {
+      "phase": "trash-initial",
+      "utc": "2026-12-11T10:16:54.9938342+00:00",
+      "elapsed_seconds": 3.812674,
+      "dom": {
+        "documents": 5,
+        "jsEventListeners": 189,
+        "nodes": 373
+      },
+      "heap": {
+        "backingStorageSize": 203492,
+        "embedderHeapUsedSize": 1527952,
+        "totalSize": 2883584,
+        "usedSize": 2253872
+      },
+      "ui": {
+        "fonts": [
+          {
+            "family": "MiSans",
+            "weight": "400"
+          },
+          {
+            "family": "MiSans",
+            "weight": "600 700"
+          }
+        ],
+        "resources": [
+          "https://todo.local/assets/fonts/MiSans-Regular.woff2",
+          "https://todo.local/assets/fonts/MiSans-Bold.woff2"
+        ],
+        "rows": 16,
+        "scrollTop": 0
+      },
+      "managed_bytes": 13749016,
+      "memory": {
+        "private_resident_bytes": 169816064,
+        "private_commit_bytes": 295096320,
+        "cpu_ms": 3156.25,
+        "processes": [
+          {
+            "pid": 3464,
+            "kind": "Utility",
+            "resident": 6971392,
+            "commit": 12378112,
+            "cpu_ms": 78.125,
+            "handles": 354
+          },
+          {
+            "pid": 10380,
+            "kind": "Gpu",
+            "resident": 34144256,
+            "commit": 118448128,
+            "cpu_ms": 1140.625,
+            "handles": 648
+          },
+          {
+            "pid": 16864,
+            "kind": "Browser",
+            "resident": 29536256,
+            "commit": 37961728,
+            "cpu_ms": 531.25,
+            "handles": 1217
+          },
+          {
+            "pid": 23844,
+            "kind": "Utility",
+            "resident": 2928640,
+            "commit": 7798784,
+            "cpu_ms": 46.875,
+            "handles": 190
+          },
+          {
+            "pid": 26996,
+            "kind": "Renderer",
+            "resident": 45383680,
+            "commit": 62349312,
+            "cpu_ms": 468.75,
+            "handles": 409
+          },
+          {
+            "pid": 29624,
+            "kind": "host",
+            "resident": 50851840,
+            "commit": 56160256,
+            "cpu_ms": 890.625,
+            "handles": 440
+          }
+        ]
+      }
+    },
+    {
+      "phase": "after-80-cycles-raw",
+      "utc": "2026-12-11T10:17:51.9482168+00:00",
+      "elapsed_seconds": 60.7670568,
+      "dom": {
+        "documents": 5,
+        "jsEventListeners": 640,
+        "nodes": 2661
+      },
+      "heap": {
+        "backingStorageSize": 268507,
+        "embedderHeapUsedSize": 4702840,
+        "totalSize": 10747904,
+        "usedSize": 4361344
+      },
+      "ui": {
+        "fonts": [
+          {
+            "family": "MiSans",
+            "weight": "400"
+          },
+          {
+            "family": "MiSans",
+            "weight": "600 700"
+          }
+        ],
+        "resources": [
+          "https://todo.local/assets/fonts/MiSans-Regular.woff2",
+          "https://todo.local/assets/fonts/MiSans-Bold.woff2"
+        ],
+        "rows": 9,
+        "scrollTop": 0
+      },
+      "managed_bytes": 27406048,
+      "memory": {
+        "private_resident_bytes": 222986240,
+        "private_commit_bytes": 367763456,
+        "cpu_ms": 32343.75,
+        "processes": [
+          {
+            "pid": 3464,
+            "kind": "Utility",
+            "resident": 6651904,
+            "commit": 11943936,
+            "cpu_ms": 93.75,
+            "handles": 354
+          },
+          {
+            "pid": 10380,
+            "kind": "Gpu",
+            "resident": 43008000,
+            "commit": 144621568,
+            "cpu_ms": 12765.625,
+            "handles": 652
+          },
+          {
+            "pid": 16864,
+            "kind": "Browser",
+            "resident": 30801920,
+            "commit": 41168896,
+            "cpu_ms": 1859.375,
+            "handles": 1328
+          },
+          {
+            "pid": 23844,
+            "kind": "Utility",
+            "resident": 2867200,
+            "commit": 7704576,
+            "cpu_ms": 46.875,
+            "handles": 190
+          },
+          {
+            "pid": 26996,
+            "kind": "Renderer",
+            "resident": 74006528,
+            "commit": 91246592,
+            "cpu_ms": 7234.375,
+            "handles": 459
+          },
+          {
+            "pid": 29624,
+            "kind": "host",
+            "resident": 65650688,
+            "commit": 71077888,
+            "cpu_ms": 10343.75,
+            "handles": 443
+          }
+        ]
+      }
+    },
+    {
+      "phase": "after-80-cycles",
+      "utc": "2026-12-11T10:17:51.9784079+00:00",
+      "elapsed_seconds": 60.7972499,
+      "dom": {
+        "documents": 5,
+        "jsEventListeners": 195,
+        "nodes": 752
+      },
+      "heap": {
+        "backingStorageSize": 204039,
+        "embedderHeapUsedSize": 2589224,
+        "totalSize": 2883584,
+        "usedSize": 2215940
+      },
+      "ui": {
+        "fonts": [
+          {
+            "family": "MiSans",
+            "weight": "400"
+          },
+          {
+            "family": "MiSans",
+            "weight": "600 700"
+          }
+        ],
+        "resources": [
+          "https://todo.local/assets/fonts/MiSans-Regular.woff2",
+          "https://todo.local/assets/fonts/MiSans-Bold.woff2"
+        ],
+        "rows": 9,
+        "scrollTop": 0
+      },
+      "managed_bytes": 14239184,
+      "memory": {
+        "private_resident_bytes": 203223040,
+        "private_commit_bytes": 347971584,
+        "cpu_ms": 32375,
+        "processes": [
+          {
+            "pid": 3464,
+            "kind": "Utility",
+            "resident": 6651904,
+            "commit": 11943936,
+            "cpu_ms": 93.75,
+            "handles": 354
+          },
+          {
+            "pid": 10380,
+            "kind": "Gpu",
+            "resident": 43008000,
+            "commit": 144621568,
+            "cpu_ms": 12765.625,
+            "handles": 652
+          },
+          {
+            "pid": 16864,
+            "kind": "Browser",
+            "resident": 30801920,
+            "commit": 41168896,
+            "cpu_ms": 1859.375,
+            "handles": 1328
+          },
+          {
+            "pid": 23844,
+            "kind": "Utility",
+            "resident": 2867200,
+            "commit": 7704576,
+            "cpu_ms": 46.875,
+            "handles": 190
+          },
+          {
+            "pid": 26996,
+            "kind": "Renderer",
+            "resident": 60796928,
+            "commit": 78192640,
+            "cpu_ms": 7250,
+            "handles": 459
+          },
+          {
+            "pid": 29624,
+            "kind": "host",
+            "resident": 59097088,
+            "commit": 64339968,
+            "cpu_ms": 10359.375,
+            "handles": 443
+          }
+        ]
+      }
+    },
+    {
+      "phase": "hidden",
+      "suspended": true,
+      "memory": {
+        "private_resident_bytes": 195235840,
+        "private_commit_bytes": 291352576,
+        "cpu_ms": 32421.875,
+        "processes": [
+          {
+            "pid": 3464,
+            "kind": "Utility",
+            "resident": 6688768,
+            "commit": 12046336,
+            "cpu_ms": 93.75,
+            "handles": 354
+          },
+          {
+            "pid": 10380,
+            "kind": "Gpu",
+            "resident": 35020800,
+            "commit": 87965696,
+            "cpu_ms": 12796.875,
+            "handles": 640
+          },
+          {
+            "pid": 16864,
+            "kind": "Browser",
+            "resident": 30720000,
+            "commit": 41086976,
+            "cpu_ms": 1859.375,
+            "handles": 1329
+          },
+          {
+            "pid": 23844,
+            "kind": "Utility",
+            "resident": 2871296,
+            "commit": 7708672,
+            "cpu_ms": 46.875,
+            "handles": 190
+          },
+          {
+            "pid": 26996,
+            "kind": "Renderer",
+            "resident": 60809216,
+            "commit": 78159872,
+            "cpu_ms": 7250,
+            "handles": 454
+          },
+          {
+            "pid": 29624,
+            "kind": "host",
+            "resident": 59125760,
+            "commit": 64385024,
+            "cpu_ms": 10375,
+            "handles": 446
+          }
+        ]
+      }
+    }
+  ],
+  "error": null
+}

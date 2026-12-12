@@ -1,0 +1,17 @@
+{
+  "verified_at": "2026-12-11T18:18:47.4118472+08:00",
+  "version": "1.3.1",
+  "process_id": 31728,
+  "path": "%LOCALAPPDATA%\\Programs\\Todo\\Todo.exe",
+  "task_document_unchanged": true,
+  "settings_unchanged": true,
+  "tasks": 14,
+  "subtasks": 4,
+  "startup_state": "Running",
+  "startup_delay": "PT15S",
+  "installer_sha256": "D5E44311372C0ADEAD03C456FED74F533C57107C8A4438DA0CD0B4CCF353276B",
+  "installer_matches_manifest": true,
+  "installed_payload_matches": true,
+  "diagnostic_processes": 0,
+  "long_test_processes": 0
+}

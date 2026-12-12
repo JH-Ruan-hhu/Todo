@@ -1,0 +1,12 @@
+{
+  "product": "Todo",
+  "version": "1.3.1",
+  "format": "NSIS installer",
+  "runtime": "win-x64",
+  "self_contained": true,
+  "layout": "file-backed folder",
+  "file": "Todo-v1.3.1-setup.exe",
+  "bytes": 58890812,
+  "installed_bytes": 171864704.0,
+  "sha256": "d5e44311372c0adead03c456fed74f533c57107c8a4438da0cd0b4ccf353276b"
+}
