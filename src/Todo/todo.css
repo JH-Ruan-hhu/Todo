@@ -27,7 +27,16 @@
 .quad__text{min-width:0}
 .todo-child-toggle{width:16px;height:18px;padding:1px;margin-left:-2px}
 .todo-child-toggle[aria-expanded=true] .icon{rotate:90deg}
-.todo-subtasks{margin-left:12px;margin-inline-end:-16px;padding-top:5px;min-width:0;font-size:12px;line-height:1.5}
+/* Only expanded tasks need a second row. Keep the header's existing column gaps. */
+.task:has(> .todo-subtasks){
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  row-gap:1px;
+}
+.task:has(> .todo-subtasks):not(.is-editing):has(> .task__due,> .task__suggest){
+  grid-template-columns:auto minmax(0,1fr) auto auto;
+}
+.todo-subtasks{grid-row:2;grid-column:2/-1;margin-inline-start:12px;padding-top:5px;min-width:0;font-size:12px;line-height:1.5}
 .todo-subtask-items{position:relative;list-style:none;margin:0;padding:0}
 .todo-subtask{position:relative;display:grid;grid-template-columns:15px minmax(0,1fr) 18px;align-items:start;column-gap:4px;min-height:25px;padding:3px 0;box-sizing:border-box;scroll-margin:6px;line-height:18px}
 .todo-subtask-copy{min-width:0}

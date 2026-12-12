@@ -159,7 +159,7 @@ static class ResourceChecks
   Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);Application.EnableVisualStyles();
   baseline=args.Contains("--baseline");string label=baseline?"baseline":"candidate";double duration=0;
   for(int i=0;i<args.Length-1;i++){if(args[i]=="--output")label=args[++i];else if(args[i]=="--soak-seconds")duration=double.Parse(args[++i],System.Globalization.CultureInfo.InvariantCulture);else if(args[i]=="--cycles")stressCycles=int.Parse(args[++i]);}
-  output=Path.GetFullPath(Path.Combine("artifacts/resources-1.3.2",label));profile=Path.Combine(output,"profile");Directory.CreateDirectory(output);Environment.SetEnvironmentVariable("TODO_DATA_DIR",profile);Seed();
+  output=Path.GetFullPath(Path.Combine("artifacts/resources-1.3.3",label));profile=Path.Combine(output,"profile");Directory.CreateDirectory(output);Environment.SetEnvironmentVariable("TODO_DATA_DIR",profile);Seed();
   SystemEvents.PowerModeChanged+=PowerChanged;
   AppDomain.CurrentDomain.UnhandledException+=(_,error)=>File.WriteAllText(Path.Combine(output,"fatal.txt"),error.ExceptionObject.ToString());
   Exception? failure=null;bool finished=false;using(host=new MainForm(new DataStore(profile),false))

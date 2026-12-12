@@ -100,7 +100,9 @@ internal static class SubtaskChecks
  {
   string profile=Path.Combine(root,"paste-profile-"+Guid.NewGuid().ToString("N"));
   Environment.SetEnvironmentVariable("TODO_DATA_DIR",profile);Seed(profile);
-  using var host=new MainForm(new DataStore(profile),false);Exception? failure=null;
+  var store=new DataStore(profile);
+  new TaskService(store).Invoke("create_subtask",new(){["id"]="parent",["title"]="明天上午九点核对会议记录并整理需要补充的所有附件和修改说明"});
+  using var host=new MainForm(store,false);Exception? failure=null;
   host.Shown+=async(_,_)=>{try{
    await Until(()=>Task.FromResult(Field<bool>(host,"ready")),30000);
    web=Field<CoreWebView2>(host,"web");
@@ -109,6 +111,25 @@ internal static class SubtaskChecks
     (async()=>{
       const bridge=window.__TAURI_INTERNALS__,original=bridge.invoke.bind(bridge),calls=[];
       bridge.invoke=(name,...args)=>{calls.push(name);return original(name,...args)};
+      await document.fonts.ready;
+      function childLayout(row){
+        const originalWidth=row.style.width;
+        try {
+          return [248,320,414].map(width=>{
+            row.style.width=width+'px';
+            const rect=selector=>row.querySelector(selector).getBoundingClientRect();
+            const panel=rect('.todo-subtasks'),copy=rect('.todo-subtask-copy');
+            const footer=rect('.todo-subtask-footer'),due=row.querySelector('.task__due');
+            const right=row.getBoundingClientRect().right-parseFloat(getComputedStyle(row).paddingRight);
+            if(!row.querySelector('.todo-subtask-time')||copy.width<100||Math.abs(panel.right-right)>1||
+               row.scrollWidth>row.clientWidth+1||panel.top<rect('.task__body').bottom-1||
+               (due&&panel.top<due.getBoundingClientRect().bottom-1))
+              throw Error('Child layout clipped or overlapping at '+width+'px: '+row.outerHTML.slice(0,350));
+            return [copy.width,copy.height,footer.width];
+          });
+        } finally {row.style.width=originalWidth;}
+      }
+      const before=childLayout(document.querySelector('[data-id=parent]'));
       const sibling=document.querySelector('[data-id=other]');
       const title=document.querySelector('[data-id=parent] .task__title');
       title.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));
@@ -124,6 +145,14 @@ internal static class SubtaskChecks
          calls.filter(name=>name==='rename_task').length!==1||
          calls.some(name=>['set_due_task','scan_due','list_tasks','list_upcoming'].includes(name)))
         throw Error('Single title/time edit refreshed other rows: '+JSON.stringify(calls));
+      const timed=childLayout(edited);
+      edited.querySelector('.task__due-clear').click();
+      for(let i=0;i<150 && edited.isConnected;i++)await new Promise(r=>setTimeout(r,20));
+      const cleared=document.querySelector('[data-id=parent]');
+      const after=childLayout(cleared);
+      if(cleared.querySelector('.task__due')||JSON.stringify(before)!==JSON.stringify(timed)||
+         JSON.stringify(before)!==JSON.stringify(after))
+        throw Error('Parent reminder changed child layout: '+JSON.stringify({before,timed,after}));
       const input=document.querySelector('#new-task');
       const text='1. 明天上午十点交报告\n- 检查图表';
       async function paste(button){
@@ -140,12 +169,13 @@ internal static class SubtaskChecks
       await new Promise(r=>setTimeout(r,550));
       if(calls.some(name=>['scan_due','list_upcoming'].includes(name))) throw Error('Extra scan after paste');
       const rows=await original('list_tasks');
-      return {writes:calls.filter(s=>s==='create_batch').length,lists:calls.filter(s=>s==='list_tasks').length,
+      return {timed,writes:calls.filter(s=>s==='create_batch').length,lists:calls.filter(s=>s==='list_tasks').length,
         total:rows.length,children:rows.find(r=>r.title==='Review')?.subtasks.length,
         timestamp:!!rows.find(r=>r.title==='交报告')?.due_at,raw:rows.some(r=>r.title===text)};
     })()
     """);
-   Check(result!["writes"]!.GetValue<int>()==3 && result["lists"]!.GetValue<int>()==0,"Single title/time edit, preserved sibling DOM, three paste actions and zero list re-fetches");
+   Check(result!["timed"]!.AsArray().Count==3,"Subtask width, wrapping and footer unchanged before, during and after a parent reminder: "+result["timed"]!.ToJsonString());
+   Check(result["writes"]!.GetValue<int>()==3 && result["lists"]!.GetValue<int>()==0,"Single title/time edit, preserved sibling DOM, three paste actions and zero list re-fetches");
    Check(result["total"]!.GetValue<int>()==6 && result["children"]!.GetValue<int>()==2 &&
        result["timestamp"]!.GetValue<bool>() && result["raw"]!.GetValue<bool>(),"All paste choices persist the expected rows and time");
   }catch(Exception error){failure=error;}finally{host.GetType().GetField("quitting",Hidden)!.SetValue(host,true);host.Close();}};

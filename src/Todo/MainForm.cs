@@ -104,7 +104,7 @@ public sealed class MainForm : Form
         tasks.ScheduleChanged += ScheduleReminder;
         tasks.BulkChanged += () => notifications?.KeepTasks(tasks.NotificationTaskIds);
         tasks.Withdraw += id => notifications?.WithdrawTask(id);
-        tray.Icon = appIcon; tray.Text = "Todo v1.3.2";
+        tray.Icon = appIcon; tray.Text = "Todo v1.3.3";
         tray.DoubleClick += (_, _) => ShowManual();
         tray.ContextMenuStrip = BuildTray(); tray.Visible = true;
         MigrateAutostart();
@@ -339,7 +339,7 @@ public sealed class MainForm : Form
     }
     private bool SetDnd(bool on)
     {
-        data.Set("dnd",JsonValue.Create(on));edge!.SetDnd(on);Emit("dnd-changed",on);tray.Text=on?"Todo v1.3.2 · 勿扰":"Todo v1.3.2";return on;
+        data.Set("dnd",JsonValue.Create(on));edge!.SetDnd(on);Emit("dnd-changed",on);tray.Text=on?"Todo v1.3.3 · 勿扰":"Todo v1.3.3";return on;
     }
     private void SetAltTabHidden(bool hidden)
     {

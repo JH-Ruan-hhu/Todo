@@ -1,7 +1,7 @@
 name: Windows checks and installer
 on:
   push:
-    branches: [codex/todo-v1.3.2]
+    branches: [codex/todo-v1.3.3]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
           dotnet run --project checks/Features/Features.csproj -c Release -- logic
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --project checks/Subtasks/Subtasks.csproj -c Release -- backend
-      - name: Check all paste options through WebView2
+      - name: Check reminder layout and paste options through WebView2
         timeout-minutes: 2
         run: dotnet run --no-build --project checks/Subtasks/Subtasks.csproj -c Release -- paste
       - name: Build installer
@@ -39,14 +39,14 @@ jobs:
           $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path -LiteralPath $compiler)) { choco install nsis --yes --no-progress }
           ./build.ps1 -NsisPath $compiler
-          Get-FileHash delivery/Todo-v1.3.2-setup.exe | Format-List
+          Get-FileHash delivery/Todo-v1.3.3-setup.exe | Format-List
       - name: Check overwrite install in an isolated profile
         timeout-minutes: 3
         run: ./checks/installer-check.ps1
       - uses: actions/upload-artifact@v6
         with:
-          name: Todo-v1.3.2-windows-x64
+          name: Todo-v1.3.3-windows-x64
           path: |
-            delivery/Todo-v1.3.2-setup.exe
+            delivery/Todo-v1.3.3-setup.exe
             delivery/Todo-build.json
           if-no-files-found: error

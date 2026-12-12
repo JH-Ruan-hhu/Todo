@@ -54,12 +54,13 @@ function todoEnhanceTask(row,task){
     todoCounter(row,task);
   }else if(line){line.querySelector('.todo-child-toggle')?.remove();line.querySelector('.todo-child-count')?.remove();}
   const open=task.subtasks_expanded===true&&(children.length>0||editing)||editing;
-  let panel=body.querySelector(':scope > .todo-subtasks');
+  // Span the entire row below the header, including its due time and actions.
+  let panel=row.querySelector(':scope > .todo-subtasks');
   if(!open){panel?.remove();return;}
   if(!panel){
     panel=F('div','todo-subtasks');panel.id='children-'+task.id;panel.dataset.parentId=task.id;
     for(const type of ['pointerdown','click','dblclick','keydown','contextmenu'])panel.addEventListener(type,todoStop);
-    const items=F('ul','todo-subtask-items');items.setAttribute('aria-label','子任务');panel.append(items,F('div','todo-subtask-feedback'),F('div','todo-subtask-footer'));body.append(panel);
+    const items=F('ul','todo-subtask-items');items.setAttribute('aria-label','子任务');panel.append(items,F('div','todo-subtask-feedback'),F('div','todo-subtask-footer'));row.append(panel);
   }
   const list=panel.querySelector('.todo-subtask-items'),existing=new Map([...list.children].map(node=>[node.dataset.subtaskId,node]));
   let cursor=list.firstElementChild;
