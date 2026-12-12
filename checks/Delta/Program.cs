@@ -57,6 +57,11 @@ try
     Check(service.ApplyNotification("subtask:t0:child","10",needs) &&
         service.NextReminder<DateTimeOffset.Now.AddMinutes(11),"child snooze");
     Check(service.ApplyNotification("t0","tomorrow",past) && !service.NotificationTaskIds.Any(),"parent snooze");
+    Change("set_due_task",new(){["id"]="t3",["dueAt"]=past});
+    Change("set_due_task",new(){["id"]="t4",["dueAt"]=past});
+    service.CheckReminders((_,_)=>true);
+    Check(service.ApplyNotification("t3","done",past) && !service.ApplyNotification("t3","done",past),"complete action is idempotent");
+    Check(service.ApplyNotification("t4","60",past) && !service.NotificationTaskIds.Any(),"one-hour reminder action");
     string stale = File.ReadAllText(overlay);
     Change("rename_task",new(){["id"]="t0",["title"]="newest"});
     service.Flush();
