@@ -49,19 +49,22 @@ L.addEventListener('paste',event=>{
       L.value='';vr();or();ir();
     }
     if(H!==null && H!==quadrant) H=null;
-    dialog.close();K();
+    closePaste();K();
     Nr(mode==='tasks'?'已添加 '+lines.length+' 条任务':mode==='children'?'已添加主任务和 '+lines.length+' 条子任务':'已保留为一条任务');
   }
   dialog.append(heading,preview,button('创建 '+lines.length+' 条独立任务',()=>save('tasks')),
     title,button('创建主任务及 '+lines.length+' 条子任务',()=>save('children')),
-    button('保留为一条文本',()=>save('single')),error,button('取消',()=>dialog.close()));
+    button('保留为一条文本',()=>save('single')),error,button('取消',closePaste));
   dialog.addEventListener('keydown',e=>{
     e.stopPropagation();
     if(e.target===title && e.key==='Enter' && !e.isComposing && !busy){e.preventDefault();save('children');}
   });
-  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-  dialog.addEventListener('close',()=>{
+  function closePaste(){
+    if(!dialog.isConnected) return;
+    if(dialog.open) dialog.close();
     dialog.remove();todoConfirmOpen=false;todoSubHold();L.focus({preventScroll:true});
-  },{once:true});
+  }
+  dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)closePaste();});
+  dialog.addEventListener('close',closePaste,{once:true});
   document.body.append(dialog);todoConfirmOpen=true;todoSubHold();dialog.showModal();
 });

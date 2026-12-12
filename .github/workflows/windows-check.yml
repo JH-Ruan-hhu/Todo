@@ -10,10 +10,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
       - name: Build and verify task UI
@@ -43,7 +43,7 @@ jobs:
       - name: Check overwrite install in an isolated profile
         timeout-minutes: 3
         run: ./checks/installer-check.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Todo-v1.3.2-windows-x64
           path: |

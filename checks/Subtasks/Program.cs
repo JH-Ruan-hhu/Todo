@@ -110,12 +110,12 @@ internal static class SubtaskChecks
       const bridge=window.__TAURI_INTERNALS__,original=bridge.invoke.bind(bridge),calls=[];
       bridge.invoke=(name,...args)=>{calls.push(name);return original(name,...args)};
       const input=document.querySelector('#new-task');
-      const text='1. 明天上午十点交报告\\n- 检查图表';
+      const text='1. 明天上午十点交报告\n- 检查图表';
       async function paste(button){
         const data=new DataTransfer();data.setData('text/plain',text);
         input.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
         const d=document.querySelector('dialog.todo-paste');
-        if(!d?.open)throw Error('Missing dialog');
+        if(!d?.open)throw Error('Missing dialog for button '+button);
         d.querySelector('input').value='Review';
         d.querySelectorAll('button')[button].click();
         for(let i=0;i<150 && d.open;i++)await new Promise(r=>setTimeout(r,20));

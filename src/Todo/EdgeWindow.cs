@@ -289,7 +289,7 @@ public sealed class EdgeWindow : IDisposable
     [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GuiState info);
     static bool IsExternalDrag()
     {
-        if (((GetAsyncKeyState(1) | GetAsyncKeyState(2) | GetAsyncKeyState(4)) & 0x8000) != 0) return true;
+        if (GetAsyncKeyState(1)<0 || GetAsyncKeyState(2)<0 || GetAsyncKeyState(4)<0) return true;
         var info = new GuiState { Size = (uint)Marshal.SizeOf<GuiState>() };
         return GetGUIThreadInfo(0,ref info) && (info.Flags & 2) != 0; // GUI_INMOVESIZE
     }
