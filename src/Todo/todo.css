@@ -78,3 +78,13 @@ html,body{overflow:hidden}
 .todo-virtual-spacer{pointer-events:none}
 .todo-virtual-group>.todo-virtual-first{border-top-left-radius:calc(var(--radius-card) - 1px);border-top-right-radius:calc(var(--radius-card) - 1px)}
 .todo-virtual-group>.todo-virtual-last{border-bottom-left-radius:calc(var(--radius-card) - 1px);border-bottom-right-radius:calc(var(--radius-card) - 1px)}
+
+.todo-paste[open]{display:grid;gap:8px;width:296px;max-height:calc(100vh - 26px);overflow:auto;font-size:13px}
+.todo-paste button,.todo-paste-parent{font:inherit;background:transparent;color:inherit;border:1px solid var(--border);border-radius:6px;min-width:0;padding:7px 9px;text-align:left}
+.todo-paste button{color:var(--accent);cursor:pointer}
+.todo-paste button:last-child{border:0;text-align:center;color:inherit;opacity:.75}
+.todo-paste button:hover,.todo-paste :focus-visible{outline:1px solid var(--accent)}
+.todo-paste-preview{opacity:.7;font-size:12px;line-height:1.5;min-width:0}
+.todo-paste-preview div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.todo-paste-error:empty{display:none}
+.todo-paste-error{color:#dd5947}

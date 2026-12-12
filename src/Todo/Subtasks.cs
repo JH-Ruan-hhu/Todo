@@ -25,12 +25,12 @@ public sealed partial class TaskService
     }
     object InvokeSubtask(string command,JsonObject args)
     {
-        JsonObject before=Copy(document);
+        var parent=Require(args);
+        var before=Copy(parent);
         try
         {
             // Only root tasks can own children; no endpoint accepts a child as
             // a parent. Preserve all existing/unknown root and task fields.
-            var parent=Require(args);
             if(command=="set_subtasks_expanded")parent["subtasks_expanded"]=B(args,"expanded");
             else
             {
@@ -72,9 +72,8 @@ public sealed partial class TaskService
                     }
                 }
             }
-            if(!JsonNode.DeepEquals(before,document)){Touch(parent);store.WriteObject("tasks.json",document);Changed?.Invoke();}
-            return Visible();
+            return SaveSingle(parent,before);
         }
-        catch{document=before;throw;}
+        catch { RollbackRow(before);throw; }
     }
 }

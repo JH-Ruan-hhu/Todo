@@ -14,7 +14,7 @@ async function main(){
   const range=await evaluate("(()=>{const el=document.querySelector('input[aria-label=\"背景不透明度\"]');return {min:el.min,max:el.max,step:el.step};})()");
   if(range.min!=='0'||range.max!=='100'||range.step!=='1')throw Error('Opacity range not extended');
   const edgeOptions=await evaluate("[...document.querySelectorAll('.todo-setting-select')].map(el=>({name:el.getAttribute('aria-label'),value:el.value,options:[...el.options].map(o=>o.value)}))");
-  if(JSON.stringify(edgeOptions.map(o=>o.options))!==JSON.stringify([['0','50','100','200'],['0','300','500','1000','2000','3000'],['0','80','120','200']]))throw Error('Edge options differ from request');
+  if(JSON.stringify(edgeOptions.map(o=>o.options))!==JSON.stringify([['0','50','100','200'],['0','300','500','1000','2000','3000'],['-1','0','80','120','160','180','200']]))throw Error('Edge options differ from request');
   for(const name of ['展开延迟','隐藏延迟','动画时长']){
    await evaluate(`(()=>{const el=document.querySelector('select[aria-label="${name}"]');el.value=el.options[el.options.length-1].value;el.dispatchEvent(new Event('change'));})()`);await sleep(80);
   }

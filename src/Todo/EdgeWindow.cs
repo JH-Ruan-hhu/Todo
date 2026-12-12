@@ -36,7 +36,8 @@ public sealed class EdgeWindow : IDisposable
     string[] blacklist = [];
     Point dragCursor, dragOrigin;
     long hideAt = -1, revealAt = -1, started;
-    int animationMs = -1, revealDelayMs, hideDelayMs = 500, strip = 2;
+    int animationMs = -1, revealDelayMs, hideDelayMs = 300, strip = 2;
+    bool dragCrossedEdge;
     int backgroundOpacity = 100;
     public bool Suppressed => suppressed;
     public bool IsConcealed => !form.Visible || manualHidden || suppressionHidden || tucked&&!sliding;
@@ -84,7 +85,7 @@ public sealed class EdgeWindow : IDisposable
         avoidFullscreen = Read(settings, "fullscreen_avoid", true);
         animationMs = Choice(settings, "edge_animation_ms", -1, -1, 0, 80, 120, 160, 180, 200);
         revealDelayMs = Choice(settings, "edge_reveal_delay_ms", 0, 0, 50, 100, 200);
-        hideDelayMs = Choice(settings, "edge_hide_delay_ms", 500, 0, 300, 500, 1000, 2000, 3000);
+        hideDelayMs = Choice(settings, "edge_hide_delay_ms", 300, 0, 300, 500, 1000, 2000, 3000);
         strip = Math.Clamp(Read(settings, "edge_trigger_px", 2), 1, 5);
         blacklist = settings["app_blacklist"] is JsonArray list
             ? list.Select(n => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : n is JsonObject o ? (string?)(o["exe"] ?? o["path"] ?? o["name"]) ?? "" : "")
@@ -278,6 +279,20 @@ public sealed class EdgeWindow : IDisposable
         Trace?.Invoke("pointer", new { tick = Stopwatch.GetTimestamp(), input_tick = pointer.LastInputTick });
         ProcessPointer(); ScheduleFrame();
     }
+    [StructLayout(LayoutKind.Sequential)]
+    struct GuiState
+    {
+        public uint Size, Flags;
+        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public int Left, Top, Right, Bottom;
+    }
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GuiState info);
+    static bool IsExternalDrag()
+    {
+        if (((GetAsyncKeyState(1) | GetAsyncKeyState(2) | GetAsyncKeyState(4)) & 0x8000) != 0) return true;
+        var info = new GuiState { Size = (uint)Marshal.SizeOf<GuiState>() };
+        return GetGUIThreadInfo(0,ref info) && (info.Flags & 2) != 0; // GUI_INMOVESIZE
+    }
     void ProcessPointer()
     {
         if (!Ready || presentationChanging || !form.Visible || manualHidden || !GetCursorPos(out var cursor)) return;
@@ -294,20 +309,30 @@ public sealed class EdgeWindow : IDisposable
         }
         bool inside = expanded.Contains(cursor);
         bool trigger = TriggerBounds().Contains(cursor);
+        if (!trigger) dragCrossedEdge = false;
         if ((sliding && closing) || (tucked && !sliding))
         {
             if (trigger || (sliding && inside))
             {
+                // A drop on the edge must not pop the panel on button-up.
+                if (IsExternalDrag()) dragCrossedEdge = true;
+                if (dragCrossedEdge) { revealAt = -1; return; }
                 RefreshSuppression();
                 if (!suppressed) {
                     hideAt = -1;
                     // Re-entering during a closing slide always reverses now.
                     // Configured dwell applies only to an already tucked window.
-                    if(sliding || revealDelayMs==0) {revealAt=-1;Slide(false,false);}
-                    else {
-                        if(revealAt<0)revealAt=Environment.TickCount64+revealDelayMs;
-                        if(Environment.TickCount64>=revealAt){revealAt=-1;Slide(false,false);}else ScheduleFrame();
+                    long now = Environment.TickCount64;
+                    if (!sliding)
+                    {
+                        // Only fast motion along (not toward) the edge needs dwell.
+                        long quiet = pointer.QuietUntil(side is Side.Left or Side.Right);
+                        if (revealAt < 0) revealAt = now + revealDelayMs;
+                        if (quiet > revealAt) revealAt = quiet;
+                        if (now < revealAt) { ScheduleFrame(); return; }
                     }
+                    revealAt = -1;
+                    Slide(false,false);
                 }
             }
             else revealAt=-1;
@@ -383,7 +408,7 @@ public sealed class EdgeWindow : IDisposable
         Rectangle closed = TuckedBounds();
         double position = closed.X != expanded.X ? (from.X - closed.X) / (double)(expanded.X - closed.X)
             : (from.Y - closed.Y) / (double)Math.Max(1, Math.Abs(expanded.Y - closed.Y)) * Math.Sign(expanded.Y - closed.Y);
-        int milliseconds = animationMs < 0 ? (collapse ? 180 : 160) : animationMs;
+        int milliseconds = animationMs < 0 ? (collapse ? 167 : 133) : animationMs;
         motion = new EdgeMotion(position, collapse, motionVelocity, milliseconds, interrupted);
         Trace?.Invoke("start", new { tick = started, closing, interrupted, position, velocity = motionVelocity, duration_ms = motion.DurationMs, milliseconds });
         temporaryRaised |= focus; ZOrder(); Watch();
@@ -457,7 +482,7 @@ public sealed class EdgeWindow : IDisposable
     };
     // Hysteresis applies only to leaving an open window. The tucked trigger
     // stays narrow, and re-entering the window still reverses a closing slide.
-    Rectangle RetentionBounds() => Rectangle.Inflate(expanded, Scale(8), Scale(8));
+    Rectangle RetentionBounds() => Rectangle.Inflate(expanded, Scale(10), Scale(10));
     bool Exterior()
     {
         if (side == Side.None) return false;
@@ -645,6 +670,22 @@ public sealed class EdgeWindow : IDisposable
         Region watch = new(Rectangle.Empty, false);
         Region? lastWatch;
         bool inside;
+        int sampleX,sampleY;
+        long sampleTime, horizontalUntil,verticalUntil;
+        public long QuietUntil(bool verticalEdge) => verticalEdge
+            ? Interlocked.Read(ref verticalUntil) : Interlocked.Read(ref horizontalUntil);
+        void Sample(int x,int y)
+        {
+            long now = Environment.TickCount64;
+            long dt = Math.Max(1,now-sampleTime);
+            if (sampleTime != 0 && dt <= 48)
+            {
+                int dx = Math.Abs(x-sampleX), dy = Math.Abs(y-sampleY);
+                if (dy > dx*2 && dy >= dt && dy >= 3) Interlocked.Exchange(ref verticalUntil,now+48);
+                if (dx > dy*2 && dx >= dt && dx >= 3) Interlocked.Exchange(ref horizontalUntil,now+48);
+            }
+            sampleTime=now; sampleX=x; sampleY=y;
+        }
         public PointerObserver() { callback = OnMouse; }
         public IntPtr Target { set => Interlocked.Exchange(ref target, value); }
         public bool Available => Interlocked.CompareExchange(ref hook, IntPtr.Zero, IntPtr.Zero) != IntPtr.Zero;
@@ -679,7 +720,9 @@ public sealed class EdgeWindow : IDisposable
             if (code >= 0 && !stopping)
             {
                 var region = Volatile.Read(ref watch);
-                bool nowInside = region.Bounds.Contains(Marshal.ReadInt32(data), Marshal.ReadInt32(data, 4));
+                int x = Marshal.ReadInt32(data), y = Marshal.ReadInt32(data,4);
+                if (kind.ToInt32()==0x200) Sample(x,y);
+                bool nowInside = region.Bounds.Contains(x,y);
                 bool send = region.Dragging || nowInside != inside || region != lastWatch || (nowInside && kind.ToInt32() != 0x200);
                 inside = nowInside; lastWatch = region;
                 var handle = Interlocked.CompareExchange(ref target, IntPtr.Zero, IntPtr.Zero);

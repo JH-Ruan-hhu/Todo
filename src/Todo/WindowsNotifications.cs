@@ -86,18 +86,22 @@ public sealed class WindowsNotifications : IDisposable
     }
 
     internal static string Tag(string taskId) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(taskId)))[..32];
-    internal string Content(string taskId, string title)
+    internal string Content(string taskId, string title, string? stamp = null)
     {
         string launch = "task=" + Uri.EscapeDataString(taskId);
+        XElement Action(string label,string verb) => new("action",new XAttribute("content",label),
+            new XAttribute("arguments",launch+"&do="+verb+"&due="+Uri.EscapeDataString(stamp ?? "")),
+            new XAttribute("activationType","foreground"));
         return new XElement("toast", new XAttribute("launch", launch),
             new XElement("visual", new XElement("binding", new XAttribute("template", "ToastGeneric"),
                 new XElement("text", "待办未完成"), new XElement("text", title),
                 new XElement("text", new XAttribute("placement", "attribution"), "Todo · 已到提醒时间"),
                 new XElement("image", new XAttribute("placement", "appLogoOverride"), new XAttribute("src", new Uri(iconPath).AbsoluteUri)))),
-            new XElement("actions", new XElement("action", new XAttribute("content", "查看待办"),
-                new XAttribute("arguments", launch), new XAttribute("activationType", "foreground")))).ToString(SaveOptions.DisableFormatting);
+            new XElement("actions",Action("完成","done"),Action("10 分钟后","10"),
+                Action("1 小时后","60"),Action("明天提醒","tomorrow"))).ToString(SaveOptions.DisableFormatting);
     }
-    public bool ShowTask(string taskId, string title)
+    public bool ShowTask(string taskId, string title) => ShowTask(taskId,title,null);
+    public bool ShowTask(string taskId, string title, string? stamp)
     {
         if (disposed || registration == 0) return false;
         string step="create-notifier";
@@ -112,7 +116,7 @@ public sealed class WindowsNotifications : IDisposable
             catch(COMException error) when(error.HResult==unchecked((int)0x80070490)){setting=NotificationSetting.Enabled;}
             if (setting != NotificationSetting.Enabled) { Error("Windows 通知当前已关闭：" + setting); return false; }
             step="toast-content";
-            var xml = new XmlDocument(); xml.LoadXml(Content(taskId, title));
+            var xml = new XmlDocument(); xml.LoadXml(Content(taskId, title, stamp));
             var toast = new ToastNotification(xml) { Tag = Tag(taskId), Group = "tasks", ExpirationTime = DateTimeOffset.Now.AddDays(3) };
             TrackToast(taskId,toast);step="show";notifier.Show(toast); lastError = null;
             return true;
@@ -120,6 +124,14 @@ public sealed class WindowsNotifications : IDisposable
         catch (Exception error) when (error is COMException or InvalidOperationException or ArgumentException)
         { ReleaseToast(taskId);Error(step+": "+error+" (0x"+error.HResult.ToString("X8")+")"); return false; }
     }
+    internal void WithdrawTask(string id)
+    {
+        if (disposed || registration == 0) return;
+        ReleaseToast(id);
+        try { ToastNotificationManager.History.Remove(Tag(id),"tasks",appId); }
+        catch (COMException error) { Error(error.Message); }
+    }
+
     public void KeepTasks(IEnumerable<string> taskIds)
     {
         if (disposed || registration == 0) return;
@@ -136,7 +148,15 @@ public sealed class WindowsNotifications : IDisposable
     void Activated(string source, string arguments)
     {
         if (disposed || source != appId || !arguments.StartsWith("task=", StringComparison.Ordinal)) return;
-        try { string id = Uri.UnescapeDataString(arguments[5..]); if (id.Length is > 0 and <= 256) { if(TaskActivated is { } callback)callback(id);else Interlocked.Exchange(ref pendingTask,id); } }
+        try
+        {
+            if (arguments.Length > 2048) return;
+            string token = arguments.Contains("&do=",StringComparison.Ordinal)
+                ? arguments : Uri.UnescapeDataString(arguments[5..]);
+            if (token.Length==0) return;
+            if (TaskActivated is { } callback) callback(token);
+            else Interlocked.Exchange(ref pendingTask,token);
+        }
         catch (UriFormatException) { }
     }
     void Error(string message)

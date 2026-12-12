@@ -1,8 +1,25 @@
-# Todo v1.3.1
+# Todo v1.3.2
 
-当前交付：[下载 Todo-v1.3.1-setup.exe](https://github.com/JH-Ruan-hhu/Todo/releases/download/v1.3.1/Todo-v1.3.1-setup.exe)，或打开 [v1.3.1 发布页](https://github.com/JH-Ruan-hhu/Todo/releases/tag/v1.3.1)。Windows x64 安装程序，包含 .NET 运行时，界面使用本机 Microsoft Edge WebView2 Runtime。
+## 1.3.2 单条编辑、列表刷新与提醒调度
 
-仓库保存源码、构建脚本、所需资源及验证报告；安装包作为 Release 附件交付。个人任务、设置、WebView2 配置、构建缓存和原始诊断记录不会上传。第三方来源与字体许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 新增和编辑普通任务、子任务时，按 ID 定位主任务。仅返回变更行，由页面合并。跨任务排序、循环任务生成等涉及多行的操作仍走快照路径。
+- 本页面的保存结果直接用于更新列表。后台跨日维护仍会通知页面刷新。
+- 按最早到期的任务或子任务安排下一次唤醒。午夜维护、系统恢复、时间变化和退出勿扰会重新检查。成批提醒的发送结果合并保存。
+- 运行中请同时保留 `tasks.json` 和 `tasks.pending.json`（若存在）。后者原子保存尚未合并的主任务，启动时自动恢复。累计 64 条不同记录、批量写入或正常退出时合并。手动复制数据或回退旧版之前请从托盘退出，并确认没有待合并文件。
+- 检查命令为 `node tools/build-ui.cjs`、`node checks/task-cache.cjs` 和 `dotnet run --project checks/Delta/Delta.csproj`。最后一项仅使用临时数据目录。
+
+## 贴边与快捷操作
+
+- 默认展开 133 ms、收起 167 ms，隐藏等待由原默认 500 ms 调为 300 ms，移出容差为 10 DIP。保留 0 ms 展开延迟。仅沿屏幕边缘快速掠过时短暂等待，拖动或调整窗口大小后需离开触发区域再进入。
+- 点击通知正文仍定位任务。通知按钮可完成任务、推迟 10 分钟或 1 小时、明天 09:00 提醒。主任务存在未完成子任务时保留确认。
+- 在主输入框粘贴多行内容，可建多条任务、一组子任务或一条原文。分行创建时去除列表标记并识别每行时间。
+- 页面脚本由 `src/Todo/ui` 和扩展文件按显式顺序组合。时间、设置、任务列表、四象限等文件共享页面作用域，构建时无需改写提取脚本。
+
+## 上一版安装包
+
+[下载 Todo-v1.3.1-setup.exe](https://github.com/JH-Ruan-hhu/Todo/releases/download/v1.3.1/Todo-v1.3.1-setup.exe)，或打开 [v1.3.1 发布页](https://github.com/JH-Ruan-hhu/Todo/releases/tag/v1.3.1)。Windows x64 安装程序，包含 .NET 运行时，界面使用本机 Microsoft Edge WebView2 Runtime。
+
+以下说明和报告对应历史版本。仓库保存源码、构建脚本、所需资源及验证报告；安装包作为 Release 附件交付。个人任务、设置、WebView2 配置、构建缓存和原始诊断记录不会上传。第三方来源与字体许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 直接运行安装包即可安装；以后运行新版安装包，会覆盖同一个安装目录并保留原任务和设置。固定程序路径为 `%LOCALAPPDATA%\Programs\Todo\Todo.exe`，桌面和开始菜单快捷方式均指向这里。首次从旧便携版迁移时，先从托盘退出旧版，再安装；新版后续覆盖更新可正常退出运行中的 Todo。软件内的“安装更新包”、托盘入口及其执行代码已移除，没有增加在线更新检查。
 

@@ -15,7 +15,7 @@ public sealed class MainForm : Form
     private CoreWebView2? web;
     private readonly NotifyIcon tray = new();
     private readonly System.Windows.Forms.Timer geometryTimer = new() { Interval = 350 };
-    private readonly System.Windows.Forms.Timer reminderTimer = new() { Interval = 15000 };
+    private readonly System.Windows.Forms.Timer reminderTimer = new();
     private readonly Icon appIcon;
     private readonly Lazy<AppFonts> fonts;
     private readonly WindowsNotifications? notifications;
@@ -28,7 +28,50 @@ public sealed class MainForm : Form
     private readonly Dictionary<string,object?> deferredRendererEvents=[];
     internal Func<Task<bool>>? SuspendAttempt = null;
     internal int SuspendAttempts {get;private set;}
-    private DateTime remindersPausedUntil;
+    private DateTimeOffset remindersPausedUntil, retryAfter;
+    private bool dispatching;
+    private void ScheduleReminder()
+    {
+        if (!ready || closing || resourcesDisposed || dispatching) return;
+        reminderTimer.Stop();
+        var now = DateTimeOffset.Now;
+        DateTimeOffset wake = DateTime.Today.AddDays(1);
+        if (edge?.Suppressed != true && notifications is not null && tasks.NextReminder is { } due)
+        {
+            if (due < remindersPausedUntil) due = remindersPausedUntil;
+            if (due < retryAfter) due = retryAfter;
+            if (due < wake) wake = due;
+        }
+        reminderTimer.Interval = (int)Math.Clamp(Math.Ceiling((wake-now).TotalMilliseconds),1,int.MaxValue);
+        reminderTimer.Start();
+    }
+
+    private void RunReminders()
+    {
+        reminderTimer.Stop();
+        if (!ready || closing || dispatching) return;
+        dispatching = true;
+        try
+        {
+            tasks.Maintain();
+            var now = DateTimeOffset.Now;
+            if (notifications is null || edge?.Suppressed == true || now < remindersPausedUntil || now < retryAfter) return;
+            bool failed = false;
+            tasks.CheckReminders((id,title) =>
+            {
+                bool ok = notifications.ShowTask(id,title,tasks.DueStamp(id));
+                failed |= !ok;
+                return ok;
+            });
+            if (failed) retryAfter = DateTimeOffset.Now.AddMinutes(1);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceError(error.ToString());
+            retryAfter = DateTimeOffset.Now.AddMinutes(1);
+        }
+        finally { dispatching = false; ScheduleReminder(); }
+    }
     private static readonly uint ShowMessage = RegisterWindowMessage("Todo.Desktop.Show.v1");
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams { get { var value=base.CreateParams;value.Style=(value.Style & ~0x00c00000)|0x40000;if(hideFromAltTab)value.ExStyle=(value.ExStyle & ~0x40000)|0x80;return value; } }
@@ -56,17 +99,18 @@ public sealed class MainForm : Form
         geometryTimer.Tick += (_, _) => { geometryTimer.Stop(); SaveGeometry(); };
         edge = new EdgeWindow(this, Emit, () => { if(!closing) {geometryTimer.Stop();geometryTimer.Start();} });
         edge.Configure(data.Settings);
-        tasks.Changed += () => { Emit("tasks-changed", null); notifications?.KeepTasks(tasks.NotificationTaskIds); };
-        tray.Icon = appIcon; tray.Text = "Todo v1.3.1";
+        tasks.Changed += () => Emit("tasks-changed",null);
+        tasks.ScheduleChanged += ScheduleReminder;
+        tasks.BulkChanged += () => notifications?.KeepTasks(tasks.NotificationTaskIds);
+        tasks.Withdraw += id => notifications?.WithdrawTask(id);
+        tray.Icon = appIcon; tray.Text = "Todo v1.3.2";
         tray.DoubleClick += (_, _) => ShowManual();
         tray.ContextMenuStrip = BuildTray(); tray.Visible = true;
         MigrateAutostart();
-        Shown += async (_, _) => { if (autostart && data.Get("collapse_mode","desktop") != "desktop") edge.Hide();await InitializeWeb(); };
+        Shown += async (_, _) => { if (Environment.GetCommandLineArgs().Contains("--notification-activation")) Hide();
+            else if (autostart && data.Get("collapse_mode","desktop") != "desktop") edge.Hide();await InitializeWeb(); };
         FormClosing += OnFormClosingAsync;
-        reminderTimer.Tick += (_, _) => {
-            if (DateTime.Now >= remindersPausedUntil && !edge.Suppressed)
-                tasks.CheckReminders((id,title) => notifications?.ShowTask(id,title)==true);
-        };
+        reminderTimer.Tick += (_,_) => RunReminders();
         HandleCreated += (_, _) => RegisterKeys();
         if (IsHandleCreated) RegisterKeys();
     }
@@ -84,7 +128,7 @@ public sealed class MainForm : Form
         var quiet = new ToolStripMenuItem("勿扰模式") {CheckOnClick=true,Checked=data.Get("dnd",false)};
         quiet.Click += (_,_) => SetDnd(quiet.Checked);menu.Items.Add(quiet);
         menu.Opening += (_,_) => {menu.Font=fonts.Value.Menu;pin.Checked=data.Get("pinned",false);quiet.Checked=data.Get("dnd",false);};
-        menu.Items.Add("暂停提醒 1 小时",null,(_,_) => remindersPausedUntil=DateTime.Now.AddHours(1));
+        menu.Items.Add("暂停提醒 1 小时",null,(_,_) => { remindersPausedUntil=DateTimeOffset.Now.AddHours(1); ScheduleReminder(); });
         menu.Items.Add("打开数据文件夹",null,(_,_) => Process.Start(new ProcessStartInfo("explorer.exe",data.DirectoryPath){UseShellExecute=true}));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("退出 Todo",null,(_,_) => {quitting=true;Close();});
@@ -130,7 +174,7 @@ public sealed class MainForm : Form
             using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("bridge.js")!))
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(await reader.ReadToEndAsync());
             core.WebMessageReceived += MessageReceived;
-            core.NavigationCompleted += (_,_) => {if(closing||IsDisposed)return; ready=true;reminderTimer.Start();if(rendererConcealed)ConcealRenderer(); if(pendingNotificationTask is string id){pendingNotificationTask=null;OpenNotificationTask(id);} };
+            core.NavigationCompleted += (_,_) => {if(closing||IsDisposed)return; ready=true;ScheduleReminder();if(rendererConcealed)ConcealRenderer(); if(pendingNotificationTask is string id){pendingNotificationTask=null;OpenNotificationTask(id);} };
             core.Navigate("https://todo.local/");
         }
         catch(Exception ex) { if(closing||IsDisposed)return;MessageBox.Show("界面启动失败："+ex.Message,"Todo",MessageBoxButtons.OK,MessageBoxIcon.Error);quitting=true;Close(); }
@@ -207,6 +251,7 @@ public sealed class MainForm : Form
 
     public void Emit(string name,object? payload)
     {
+        if(name=="suppression-changed") ScheduleReminder();
         if(name=="focus-new-task"&&navigatingNotification)return;
         if(name is "window-revealing" or "window-revealed")WakeRenderer();
         if(name=="window-hidden")ConcealRenderer();
@@ -269,7 +314,7 @@ public sealed class MainForm : Form
     }
     private bool SetDnd(bool on)
     {
-        data.Set("dnd",JsonValue.Create(on));edge!.SetDnd(on);Emit("dnd-changed",on);tray.Text=on?"Todo v1.3.1 · 勿扰":"Todo v1.3.1";return on;
+        data.Set("dnd",JsonValue.Create(on));edge!.SetDnd(on);Emit("dnd-changed",on);tray.Text=on?"Todo v1.3.2 · 勿扰":"Todo v1.3.2";return on;
     }
     private void SetAltTabHidden(bool hidden)
     {
@@ -310,11 +355,38 @@ public sealed class MainForm : Form
     private void NotificationFailed(string id)
     {
         if(IsDisposed||closing||!IsHandleCreated)return;
-        try{BeginInvoke((Action)(()=>{if(!closing)tasks.RetryNotification(id);}));}catch(InvalidOperationException){}
+        try{BeginInvoke((Action)(()=>{if(!closing){
+            retryAfter=DateTimeOffset.Now.AddMinutes(1);
+            try { tasks.RetryNotification(id); }
+            catch(Exception error) when(error is IOException or UnauthorizedAccessException){Trace.TraceError(error.ToString());}
+            ScheduleReminder();
+        }}));}catch(InvalidOperationException){}
     }
     private void OpenNotificationTask(string id)
     {
         if(!ready){pendingNotificationTask=id;return;}
+        if (id.StartsWith("task=",StringComparison.Ordinal))
+        {
+            var parts=id.Split('&');
+            if (parts.Length!=3 || !parts[1].StartsWith("do=") || !parts[2].StartsWith("due=")) return;
+            id=Uri.UnescapeDataString(parts[0][5..]);
+            string verb=parts[1][3..], stamp=Uri.UnescapeDataString(parts[2][4..]);
+            try
+            {
+                if (tasks.ApplyNotification(id,verb,stamp)) return;
+                if (verb!="done" || tasks.DueStamp(id)!=stamp || !tasks.NotificationTaskIds.Contains(id)) return;
+                // Preserve confirmation for a parent with incomplete children.
+                if (MessageBox.Show("还有未完成的子任务，仍要完成主任务吗？","Todo",
+                    MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes
+                    && tasks.DueStamp(id)==stamp && tasks.NotificationTaskIds.Contains(id))
+                {
+                    tasks.Invoke("complete_task",new(){["id"]=id,["confirm_subtasks"]=true});
+                    Emit("tasks-changed",null);
+                }
+            }
+            catch(Exception ex) { MessageBox.Show("通知操作未保存。"+ex.Message,"Todo",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
+            return;
+        }
         var target=tasks.NotificationTarget(id);
         navigatingNotification=true;try{ShowManual();}finally{navigatingNotification=false;}
         Emit("notification-open-task",new { id=target.Id,subtaskId=target.SubtaskId });
@@ -386,6 +458,9 @@ public sealed class MainForm : Form
         if(IsHandleCreated){UnregisterHotKey(Handle,1);UnregisterHotKey(Handle,2);}
         edge?.Dispose();webController?.Close();webController=null;web=null;ready=false;deferredRendererEvents.Clear();tray.Visible=false;tray.ContextMenuStrip?.Dispose();tray.Dispose();appIcon.Dispose();geometryTimer.Dispose();reminderTimer.Dispose();
         if(notifications is not null){notifications.TaskActivated-=NotificationActivated;notifications.DeliveryFailed-=NotificationFailed;}
+        try { tasks.Flush(); }
+        catch(Exception error) when(error is IOException or UnauthorizedAccessException)
+        { Trace.TraceError(error.ToString()); } // The pending file remains durable.
         if(fonts.IsValueCreated)fonts.Value.Dispose();
     }
     protected override void Dispose(bool disposing){if(disposing)DisposeResources();base.Dispose(disposing);}
@@ -398,6 +473,14 @@ public sealed class MainForm : Form
         if(m.Msg==0x85 || m.Msg==0xae || m.Msg==0xaf){m.Result=IntPtr.Zero;return;}
         if(m.Msg==0x86){m.LParam=new IntPtr(-1);base.WndProc(ref m);return;}
         if(m.Msg==0x14){m.Result=new IntPtr(1);return;}
+        // WM_TIMECHANGE and resume broadcasts invalidate wall-clock waits.
+        if (ready && !closing && (m.Msg == 0x1E || (m.Msg == 0x218 && m.WParam.ToInt32() is 7 or 18)))
+        {
+            retryAfter = default;
+            reminderTimer.Stop();
+            reminderTimer.Interval = 100;
+            reminderTimer.Start();
+        }
         if(m.Msg==0x312){if(m.WParam.ToInt32()==1)ShowManual();else if(m.WParam.ToInt32()==2)SetDnd(!data.Get("dnd",false));}
         if((uint)m.Msg==ShowMessage&&edge is not null)ShowManual();
         if((uint)m.Msg==Installation.ExitMessage){quitting=true;Close();m.Result=IntPtr.Zero;return;}

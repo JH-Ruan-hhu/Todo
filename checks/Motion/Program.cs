@@ -171,8 +171,8 @@ internal static class MotionChecks
     {
         foreach (int hz in new[] { 60, 120, 144 })
         {
-            var open = new EdgeMotion(0, false, 0, 160, false); var close = new EdgeMotion(1, true, 0, 180, false);
-            Check(open.At(0).Position == 0 && open.At(160).Position == 1 && close.At(180).Position == 0, "Exact endpoints at " + hz + " Hz sampling");
+            var open = new EdgeMotion(0, false, 0, 133, false); var close = new EdgeMotion(1, true, 0, 167, false);
+            Check(open.At(0).Position == 0 && open.At(133).Position == 1 && close.At(167).Position == 0, "Exact endpoints at " + hz + " Hz sampling");
             foreach (var m in new[] { open, close })
                 for (double t = 1000.0 / hz; t < m.DurationMs; t += 1000.0 / hz)
                 {
