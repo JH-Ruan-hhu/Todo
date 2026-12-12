@@ -24,11 +24,11 @@ K=function(){
   const childId=child?.dataset.subtaskId,parentId=child?.closest('.todo-subtasks')?.dataset.parentId;
   if(todoViewKey===todoKey())todoRemember();todoRendering=true;
   try{
-    todoStopVirtual();todoOriginalRender();todoRenderSubtasks();todoViewKey=todoKey();todoRestore();
+    todoResetDueClock();todoStopVirtual();todoOriginalRender();todoRenderSubtasks();todoViewKey=todoKey();todoRestore();
     if(childId&&parentId)todoTaskRow(parentId)?.querySelector('[data-subtask-id="'+CSS.escape(childId)+'"] .todo-subtask-title')?.focus({preventScroll:true});
   }finally{todoRendering=false;}
 };
-Xn=async function(...args){await todoCommitSubEditor();todoRemember();const wasTrash=todoTrash;todoTrash=false;todoTrashRows=[];await todoOriginalSwitch(...args);if(wasTrash)K();todoSave();};
+Xn=async function(...args){await todoCommitSubEditor();todoRemember();const wasTrash=todoTrash;todoTrash=false;todoTrashRows=[];await todoOriginalSwitch(...args);if(wasTrash&&todoViewKey==="trash")K();todoSave();};
 Vt=function(options){
   const cleanup=todoOriginalSettings(options), anchor=pt.children[pt.children.length-2];
   const startupRow=[...pt.querySelectorAll('.settings-row')].find(row=>row.querySelector('.settings-row__title')?.textContent==='开机自启');
@@ -51,8 +51,8 @@ Vt=function(options){
   };
   for(const node of Mt('贴边交互',[
     setting('展开延迟','edge_reveal_delay_ms',[[0,'0 ms'],[50,'50 ms'],[100,'100 ms'],[200,'200 ms']],0),
-    setting('隐藏延迟','edge_hide_delay_ms',[[0,'0 秒'],[300,'0.3 秒'],[500,'0.5 秒'],[1000,'1 秒'],[2000,'2 秒'],[3000,'3 秒']],500),
-    setting('动画时长','edge_animation_ms',[[-1,'默认（160 / 180 ms）'],[0,'关闭'],[80,'80 ms'],[120,'120 ms'],[160,'160 ms'],[180,'180 ms'],[200,'200 ms']],-1),
+    setting('隐藏延迟','edge_hide_delay_ms',[[0,'0 秒'],[300,'0.3 秒'],[500,'0.5 秒'],[1000,'1 秒'],[2000,'2 秒'],[3000,'3 秒']],300),
+    setting('动画时长','edge_animation_ms',[[-1,'默认（133 / 167 ms）'],[0,'关闭'],[80,'80 ms'],[120,'120 ms'],[160,'160 ms'],[180,'180 ms'],[200,'200 ms']],-1),
   ]))pt.insertBefore(node,anchor);
   const avoid=Pt(todoNativeSettings.fullscreen_avoid!==false,'全屏时自动避让',async on=>{try{todoNativeSettings=await t('set_setting',{key:'fullscreen_avoid',value:on});avoid.set(on);}catch(e){Q(String(e));}});
   const quiet=Pt(todoNativeSettings.dnd===true,'勿扰模式',async on=>{try{quiet.set(await t('set_dnd',{on}));}catch(e){Q(String(e));}});
@@ -66,7 +66,12 @@ let todoNativeSettings={};
 let todoPendingNotificationTask;
 async function todoOpenNotificationTask(id,subtaskId){
   if(!todoLoaded){todoPendingNotificationTask={id,subtaskId};return;}
-  Ut();await Xn('todo',null);R=subtaskId?await t('set_subtasks_expanded',{id,expanded:true}):await E.list();K();q(id);
+  Ut();
+  await Xn('todo',null);
+  if (todoTaskDirty || todoTaskRefreshing) await todoRefreshTasks();
+  if (subtaskId && todoFind(id)?.subtasks_expanded !== true)
+    await todoSubMutate('set_subtasks_expanded',{id,expanded:true});
+  q(id);
   const row=I.querySelector('[data-id="'+CSS.escape(id)+'"]');if(row)row.scrollIntoView({block:'center'});
   if(subtaskId){const child=row?.querySelector('[data-subtask-id="'+CSS.escape(subtaskId)+'"] .todo-subtask-title');child?.focus({preventScroll:true});child?.scrollIntoView({block:'nearest'});}
   todoRemember();todoSave();

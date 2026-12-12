@@ -11,7 +11,7 @@ internal static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         bool isolated = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TODO_DATA_DIR"));
         using var mutex = new Mutex(true, isolated ? "Todo.Isolated."+Environment.ProcessId : @"Local\Todo.Desktop.v1", out bool first);
-        if (!first) { MainForm.NotifyExisting(); return; }
+        if (!first) { if (!args.Contains("--notification-activation")) MainForm.NotifyExisting(); return; }
         try
         {
             var dir = Environment.GetEnvironmentVariable("TODO_DATA_DIR") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Todo");

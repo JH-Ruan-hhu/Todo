@@ -6,7 +6,7 @@ const todoPlus=D('<path d="M8 3v10M3 8h10"/>');
 let todoSubEditor=null,todoSubDrag=null,todoConfirmOpen=false,todoSubQueue=Promise.resolve();
 let todoTrash=false,todoTrashRows=[];
 const todoChildren=task=>(Array.isArray(task?.subtasks)?task.subtasks:[]).filter(child=>!child.deleted).sort((a,b)=>(a.order??0)-(b.order??0));
-const todoParent=id=>R.find(task=>task.id===id);
+const todoParent=todoFind;
 const todoTaskRow=id=>I.querySelector('.task[data-id="'+CSS.escape(id)+'"]');
 const todoNi=ni;
 ni=function(){return todoSubEditor?'subtask-edit':todoSubDrag?'subtask-drag':todoConfirmOpen?'subtask-confirm':todoNi();};
@@ -103,6 +103,7 @@ function todoChildDate(item,child){
   const day=date.toDateString()===today.toDateString()?'今天':date.toDateString()===tomorrow.toDateString()?'明天':(date.getFullYear()===today.getFullYear()?'':date.getFullYear()+'/')+(date.getMonth()+1)+'/'+date.getDate();
   stamp.textContent=day+' '+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');stamp.dateTime=child.due_at;stamp.title=date.toLocaleString();
   stamp.classList.toggle('is-overdue',!child.completed&&date<today);
+  if(!child.completed)todoWatchDue(child.due_at);
 }
 async function todoToggleChildren(id){
   if(todoSubEditor?.parentId===id)await todoFinishSubEditor(true,false);
@@ -193,7 +194,7 @@ function todoBeginSubDrag(event,parentId,childId){
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cancelDrag);document.addEventListener('keydown',key,true);window.addEventListener('blur',cancelDrag);handle.addEventListener('lostpointercapture',cancelDrag);drag.raf=requestAnimationFrame(scroll);
 }
 const todoOriginalIr=Ir,todoConfirmedParents=new Set(),todoParentActions=new Map();
-E.complete=id=>t('complete_task',{id,confirm_subtasks:todoConfirmedParents.has(id)});
+E.complete=id=>T('complete_task',{id,confirm_subtasks:todoConfirmedParents.has(id)});
 Ir=function(id){
   const pending=todoParentActions.get(id);
   if(pending)return todoParent(id)?.status==='done'?pending.then(()=>Ir(id)):pending;
@@ -231,7 +232,7 @@ window.todoOpenTrash=async function(){
 function todoTrashRow(task){
     const {row,body}=$t(task,'');row.querySelector('.task__check').remove();row.classList.add('todo-trash-task');for(const type of ['click','pointerdown','keydown','contextmenu'])row.addEventListener(type,todoStop);
     const count=todoChildren(task);if(count.length)body.append(F('span','todo-trash-summary',count.filter(child=>child.completed).length+'/'+count.length+' 子任务'));
-    const restore=F('button','todo-subtask-link','恢复');restore.type='button';restore.addEventListener('pointerdown',todoStop);restore.addEventListener('click',async event=>{event.stopPropagation();try{R=await t('restore_task',{id:task.id});todoTrashRows=await t('list_deleted_tasks');K();Nr('已恢复任务');}catch(error){Q(String(error));}});row.append(restore);return row;
+    const restore=F('button','todo-subtask-link','恢复');restore.type='button';restore.addEventListener('pointerdown',todoStop);restore.addEventListener('click',async event=>{event.stopPropagation();try{R=await T('restore_task',{id:task.id});todoTrashRows=task.repeat?await t('list_deleted_tasks'):todoTrashRows.filter(row=>row.id!==task.id);K();Nr('已恢复任务');}catch(error){Q(String(error));}});row.append(restore);return row;
 }
 function todoRenderTrash(){
   I.replaceChildren();const heading=F('div','todo-trash-heading');heading.append(F('span','','回收站'));const back=F('button','todo-subtask-link','返回');back.type='button';back.addEventListener('click',()=>{todoRemember();todoTrash=false;todoTrashRows=[];K();todoSave();});heading.append(back);I.append(heading);

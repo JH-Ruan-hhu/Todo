@@ -23,8 +23,14 @@ public sealed class DataStore
             if (Get("edge_animation_ms", 120) == 120) Settings["edge_animation_ms"] = -1;
             Settings["edge_motion_revision"] = 2;
         }
+        if (Get("edge_motion_revision",2) < 3)
+        {
+            // Only migrate the previous default. All other selections stay intact.
+            if (Get("edge_hide_delay_ms",500)==500) Settings["edge_hide_delay_ms"]=300;
+            Settings["edge_motion_revision"]=3;
+        }
         var defaults = JsonNode.Parse("""
-        {"view":"todo","window":null,"pinned":false,"last_briefing_date":null,"due_scan_skipped":[],"opacity":100,"hotkey":"Alt+Shift+T","collapse_mode":"desktop","dock":null,"autostart_wanted":null,"simple_mode":false,"quadrant_names":[],"grain":"standard","fullscreen_avoid":true,"dnd":false,"hide_from_alt_tab":false,"browser_state":{},"edge_reveal_delay_ms":0,"edge_hide_delay_ms":500,"edge_animation_ms":-1}
+        {"view":"todo","window":null,"pinned":false,"last_briefing_date":null,"due_scan_skipped":[],"opacity":100,"hotkey":"Alt+Shift+T","collapse_mode":"desktop","dock":null,"autostart_wanted":null,"simple_mode":false,"quadrant_names":[],"grain":"standard","fullscreen_avoid":true,"dnd":false,"hide_from_alt_tab":false,"browser_state":{},"edge_reveal_delay_ms":0,"edge_hide_delay_ms":300,"edge_animation_ms":-1}
         """)!.AsObject();
         foreach (var pair in defaults) if (!Settings.ContainsKey(pair.Key)) Settings[pair.Key] = pair.Value?.DeepClone();
         Settings.Remove("auto_update"); Settings.Remove("skipped_version");

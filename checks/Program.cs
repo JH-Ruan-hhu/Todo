@@ -38,6 +38,7 @@ class Smoke
         var store=new DataStore(dir);var tasks=new TaskService(store);
         Check(store.Get("edge_reveal_delay_ms",-1)==0&&store.Get("edge_hide_delay_ms",-1)==500&&store.Get("edge_animation_ms",-1)==120,"New edge settings default to 0 / 500 / 120 ms");
         tasks.Invoke("complete_task",new(){["id"]="old"});tasks.Invoke("reopen_task",new(){["id"]="old"});
+        tasks.Flush();
         var saved=JsonNode.Parse(File.ReadAllText(Path.Combine(dir,"tasks.json")))!;
         Check(saved["custom_root"]!.GetValue<int>()==7&&saved["tasks"]![0]!["custom_task"]!.GetValue<string>()=="保留","Task changes preserve unknown legacy data");
         Check(saved["tasks"]![0]!["status"]!.GetValue<string>()=="todo"&&File.Exists(Path.Combine(dir,"tasks.json.bak")),"Task completion, reopen and backup save");

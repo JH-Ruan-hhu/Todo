@@ -26,6 +26,8 @@ reverse/*
 *.key
 tasks.json
 tasks.json.bak
+tasks.pending.json
+tasks.pending.json.*
 settings.json
 settings.json.bak
 draft.json

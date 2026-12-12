@@ -29,7 +29,7 @@ internal static class SubtaskChecks
  {
   Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);Application.EnableVisualStyles();Directory.CreateDirectory(root);
   bool passed=false;string mode=args.FirstOrDefault()??"backend";
-  try{if(mode=="backend")Backend();else if(mode=="layout")Layout();else Ui();passed=true;}catch(Exception error){checks.Add("FAIL: "+error);}
+  try{if(mode=="backend")Backend();else if(mode=="layout")Layout();else if(mode=="paste")Paste();else Ui();passed=true;}catch(Exception error){checks.Add("FAIL: "+error);}
   string output=Path.Combine(root,mode+".json");File.WriteAllText(output,JsonSerializer.Serialize(new{passed,checks},new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(new{passed,checks,output}));return passed?0:1;
  }
  static void Backend()
@@ -96,6 +96,63 @@ internal static class SubtaskChecks
  static async Task Key(string key,int code,int modifiers=0){await web!.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent",JsonSerializer.Serialize(new{type="keyDown",key,windowsVirtualKeyCode=code,modifiers}));await web.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent",JsonSerializer.Serialize(new{type="keyUp",key,windowsVirtualKeyCode=code,modifiers}));}
  static Task Type(string text)=>web!.CallDevToolsProtocolMethodAsync("Input.insertText",JsonSerializer.Serialize(new{text}));
  static async Task<int> Count()=> (await Eval("document.querySelectorAll('[data-id=parent] .todo-subtask').length"))!.GetValue<int>();
+ static void Paste()
+ {
+  string profile=Path.Combine(root,"paste-profile-"+Guid.NewGuid().ToString("N"));
+  Environment.SetEnvironmentVariable("TODO_DATA_DIR",profile);Seed(profile);
+  using var host=new MainForm(new DataStore(profile),false);Exception? failure=null;
+  host.Shown+=async(_,_)=>{try{
+   await Until(()=>Task.FromResult(Field<bool>(host,"ready")),30000);
+   web=Field<CoreWebView2>(host,"web");
+   await Until(async()=>(await Eval("!!document.querySelector('[data-id=parent]')"))!.GetValue<bool>(),15000);
+   var result=await Eval("""
+    (async()=>{
+      const bridge=window.__TAURI_INTERNALS__,original=bridge.invoke.bind(bridge),calls=[];
+      bridge.invoke=(name,...args)=>{calls.push(name);return original(name,...args)};
+      const sibling=document.querySelector('[data-id=other]');
+      const title=document.querySelector('[data-id=parent] .task__title');
+      title.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));
+      const editor=title.querySelector('input.rename');
+      if(!editor) throw Error('Could not open title editor');
+      editor.value='明天上午十点校对摘要';
+      editor.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+      for(let i=0;i<150 && editor.isConnected;i++)await new Promise(r=>setTimeout(r,20));
+      await new Promise(r=>setTimeout(r,550)); // Cover the former delayed scan.
+      const edited=document.querySelector('[data-id=parent]');
+      if(edited.querySelector('.task__title')?.textContent!=='校对摘要'||!edited.querySelector('.task__due')||
+         sibling!==document.querySelector('[data-id=other]')||
+         calls.filter(name=>name==='rename_task').length!==1||
+         calls.some(name=>['set_due_task','scan_due','list_tasks','list_upcoming'].includes(name)))
+        throw Error('Single title/time edit refreshed other rows: '+JSON.stringify(calls));
+      const input=document.querySelector('#new-task');
+      const text='1. 明天上午十点交报告\n- 检查图表';
+      async function paste(button){
+        const data=new DataTransfer();data.setData('text/plain',text);
+        input.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+        const d=document.querySelector('dialog.todo-paste');
+        if(!d?.open)throw Error('Missing dialog for button '+button);
+        d.querySelector('input').value='Review';
+        d.querySelectorAll('button')[button].click();
+        for(let i=0;i<150 && d.open;i++)await new Promise(r=>setTimeout(r,20));
+        if(d.open)throw Error('Dialog still open '+d.textContent);
+      }
+      await paste(3);await paste(0);await paste(1);await paste(2);
+      await new Promise(r=>setTimeout(r,550));
+      if(calls.some(name=>['scan_due','list_upcoming'].includes(name))) throw Error('Extra scan after paste');
+      const rows=await original('list_tasks');
+      return {writes:calls.filter(s=>s==='create_batch').length,lists:calls.filter(s=>s==='list_tasks').length,
+        total:rows.length,children:rows.find(r=>r.title==='Review')?.subtasks.length,
+        timestamp:!!rows.find(r=>r.title==='交报告')?.due_at,raw:rows.some(r=>r.title===text)};
+    })()
+    """);
+   Check(result!["writes"]!.GetValue<int>()==3 && result["lists"]!.GetValue<int>()==0,"Single title/time edit, preserved sibling DOM, three paste actions and zero list re-fetches");
+   Check(result["total"]!.GetValue<int>()==6 && result["children"]!.GetValue<int>()==2 &&
+       result["timestamp"]!.GetValue<bool>() && result["raw"]!.GetValue<bool>(),"All paste choices persist the expected rows and time");
+  }catch(Exception error){failure=error;}finally{host.GetType().GetField("quitting",Hidden)!.SetValue(host,true);host.Close();}};
+  Application.Run(host);if(failure is not null)throw failure;
+  var saved=JsonNode.Parse(File.ReadAllText(Path.Combine(profile,"tasks.json")))!;
+  Check(saved["tasks"]!.AsArray().Count==6,"Clean exit checkpoints all rows");
+ }
  static void Layout()
  {
   string profile=Path.Combine(root,"layout-profile");Environment.SetEnvironmentVariable("TODO_DATA_DIR",profile);Seed(profile);

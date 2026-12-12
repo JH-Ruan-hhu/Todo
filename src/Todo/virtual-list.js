@@ -70,7 +70,7 @@ function todoUpdateVirtual(){
     for(const [index,row]of group.nodes)if(index<start||index>=end){state.observer.unobserve(row);row.remove();group.nodes.delete(index);}
     group.start=start;group.end=end;let cursor=group.top.nextElementSibling;
     for(let index=start;index<end;index++){
-      let row=group.nodes.get(index);if(!row){const task=group.rows[index];row=state.factory(task);row.setAttribute('role','listitem');row.setAttribute('aria-posinset',String(index+1));row.setAttribute('aria-setsize',String(group.rows.length));
+      let row=group.nodes.get(index);if(!row){const task=todoTrash?group.rows[index]:todoFind(group.rows[index].id)??group.rows[index];row=state.factory(task);row.setAttribute('role','listitem');row.setAttribute('aria-posinset',String(index+1));row.setAttribute('aria-setsize',String(group.rows.length));
         row.classList.toggle('todo-virtual-first',index===0);row.classList.toggle('todo-virtual-last',index===group.rows.length-1);
         if(!todoTrash)todoEnhanceTask(row,task);row.classList.toggle('is-selected',row.dataset.id===B);
         group.nodes.set(index,row);state.meta.set(row,{group,index});state.observer.observe(row);

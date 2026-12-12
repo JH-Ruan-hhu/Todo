@@ -1,0 +1,52 @@
+name: Windows checks and installer
+on:
+  push:
+    branches: [codex/todo-v1.3.2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and verify task UI
+        run: |
+          node tools/build-ui.cjs
+          node --check src/Todo/web/assets/app.js
+          node checks/task-cache.cjs
+      - name: Check incremental storage and reminders
+        run: dotnet run --project checks/Delta/Delta.csproj -c Release
+      - name: Compile Windows app
+        run: dotnet build src/Todo/Todo.csproj -c Release
+      - name: Check existing task and reminder behavior
+        run: |
+          dotnet run --project checks/Features/Features.csproj -c Release -- logic
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project checks/Subtasks/Subtasks.csproj -c Release -- backend
+      - name: Check all paste options through WebView2
+        timeout-minutes: 2
+        run: dotnet run --no-build --project checks/Subtasks/Subtasks.csproj -c Release -- paste
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path -LiteralPath $compiler)) { choco install nsis --yes --no-progress }
+          ./build.ps1 -NsisPath $compiler
+          Get-FileHash delivery/Todo-v1.3.2-setup.exe | Format-List
+      - name: Check overwrite install in an isolated profile
+        timeout-minutes: 3
+        run: ./checks/installer-check.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Todo-v1.3.2-windows-x64
+          path: |
+            delivery/Todo-v1.3.2-setup.exe
+            delivery/Todo-build.json
+          if-no-files-found: error

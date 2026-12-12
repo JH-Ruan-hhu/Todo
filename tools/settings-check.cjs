@@ -10,7 +10,7 @@ async function main(){
   await evaluate("document.querySelector('#settings-btn').click()");
   for(let i=0;i<40;i++){if(await evaluate("document.querySelectorAll('.todo-setting-select').length===3"))break;await delay(100);}
   const defaults=await evaluate("[...document.querySelectorAll('.todo-setting-select')].map(e=>e.value)");
-  if(JSON.stringify(defaults)!==JSON.stringify(['0','500','120']))throw Error('Incorrect defaults');
+  if(JSON.stringify(defaults)!==JSON.stringify(['0','300','-1']))throw Error('Incorrect defaults');
   await evaluate("Promise.all([window.__TAURI_INTERNALS__.invoke('set_setting',{key:'edge_reveal_delay_ms',value:200}),window.__TAURI_INTERNALS__.invoke('set_setting',{key:'edge_hide_delay_ms',value:3000}),window.__TAURI_INTERNALS__.invoke('set_setting',{key:'edge_animation_ms',value:200})])");
   let invalidRejected=false;try{await evaluate("window.__TAURI_INTERNALS__.invoke('set_setting',{key:'edge_reveal_delay_ms',value:17})");}catch{invalidRejected=true;}
   if(!invalidRejected)throw Error('Invalid option accepted');
