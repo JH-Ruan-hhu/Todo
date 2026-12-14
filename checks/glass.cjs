@@ -11,10 +11,10 @@ if (!browser) throw Error('Set TODO_TEST_BROWSER to a Chromium executable');
 fs.mkdirSync('artifacts', {recursive:true});
 const temp = fs.mkdtempSync(path.resolve('artifacts/glass-check-'));
 try {
-  const links = ['index-BoJUZJ0t.css', 'todo.css'].map(name =>
-    '<link rel="stylesheet" href="' + pathToFileURL(path.resolve('src/Todo/web/assets',name)) + '">').join('');
+  const styles = ['index-BoJUZJ0t.css', 'todo.css'].map(name =>
+    '<style>' + fs.readFileSync(path.resolve('src/Todo/web/assets',name),'utf8') + '</style>').join('');
   const file = path.join(temp, 'test.html');
-  fs.writeFileSync(file, links + `
+  fs.writeFileSync(file, '<!doctype html><meta charset="utf-8">' + styles + `
     <div class="window"><div class="group"><span class="task__title">Todo</span></div></div>
     <script>
     const root = document.documentElement;
@@ -25,8 +25,9 @@ try {
       const c = getComputedStyle(el).backgroundColor;
       return c.startsWith('rgba(') ? parseFloat(c.split(',')[3]) : 1;
     }
-    function check(ok, label) { if (!ok) { root.dataset.failed = [label,root.dataset.grain,root.style.getPropertyValue('--bg-opacity'),alpha(panel),alpha(card)].join('/'); throw Error(label); } }
+    function check(ok, label) { if (!ok) { root.dataset.failed = [label,root.dataset.grain,root.style.getPropertyValue('--bg-opacity'),alpha(panel),alpha(card),getComputedStyle(panel).getPropertyValue('--window-veil'),getComputedStyle(card).getPropertyValue('--card'),getComputedStyle(panel).display].join('/'); throw Error(label); } }
     root.dataset.mode = 'acrylic';
+    check(getComputedStyle(panel).display === 'flex', 'missing stylesheet');
     for (const grain of ['off','fine','standard','coarse']) {
       root.dataset.grain = grain;
       let prev = -1, prevCard = -1;
