@@ -1,7 +1,7 @@
 name: Windows checks and installer
 on:
   push:
-    branches: [codex/todo-v1.3.4]
+    branches: [codex/todo-v1.3.5]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,8 @@ jobs:
           node tools/build-ui.cjs
           node --check src/Todo/web/assets/app.js
           node checks/task-cache.cjs
+      - name: Verify light and dark glass backgrounds
+        run: node checks/glass.cjs
       - name: Check incremental storage and reminders
         run: dotnet run --project checks/Delta/Delta.csproj -c Release
       - name: Compile Windows app
@@ -65,16 +67,16 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: steps.previous.outcome == 'success'
         with:
-          name: Todo-v1.3.4-upgrade-from-1.3.3
+          name: Todo-v1.3.5-upgrade-from-1.3.3
           path: |
-            delivery/Todo-v1.3.4-from-1.3.3-setup.exe
+            delivery/Todo-v1.3.5-from-1.3.3-setup.exe
             delivery/Todo-from-1.3.3-build.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v6
         with:
-          name: Todo-v1.3.4-windows-x64
+          name: Todo-v1.3.5-windows-x64
           path: |
-            delivery/Todo-v1.3.4-setup.exe
+            delivery/Todo-v1.3.5-setup.exe
             delivery/Todo-build.json
           if-no-files-found: error
       - name: Build and check the .NET Desktop dependent installer
@@ -85,8 +87,34 @@ jobs:
           ./checks/installer-check.ps1 -Lite
       - uses: actions/upload-artifact@v6
         with:
-          name: Todo-v1.3.4-lite-windows-x64
+          name: Todo-v1.3.5-lite-windows-x64
           path: |
-            delivery/Todo-v1.3.4-lite-setup.exe
+            delivery/Todo-v1.3.5-lite-setup.exe
             delivery/Todo-lite-build.json
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/todo-v1.3.5'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: Todo-v1.3.5-*
+          merge-multiple: true
+          path: dist
+      - name: Publish checked Windows installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          test -s Todo-v1.3.5-setup.exe
+          test -s Todo-v1.3.5-lite-setup.exe
+          sha256sum *.exe > SHA256SUMS.txt
+          gh release create v1.3.5 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Todo v1.3.5 · 更通透的毛玻璃背景" \
+            --notes "背景不透明度现在同时调整窗口、卡片和颗粒。保留原有设置。建议从 35% 开始调节。一般用户请下载 Todo-v1.3.5-setup.exe 覆盖安装。lite 版需要 .NET 10 Desktop Runtime x64，仅适合新安装或更新轻量版。若提供 from-1.3.3 小包，仅适用于 1.3.3 完整版。" \
+            *.exe SHA256SUMS.txt

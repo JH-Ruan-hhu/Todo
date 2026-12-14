@@ -38,7 +38,6 @@ public sealed class EdgeWindow : IDisposable
     long hideAt = -1, revealAt = -1, started;
     int animationMs = -1, revealDelayMs, hideDelayMs = 300, strip = 2;
     bool dragCrossedEdge;
-    int backgroundOpacity = 100;
     public bool Suppressed => suppressed;
     public bool IsConcealed => !form.Visible || manualHidden || suppressionHidden || tucked&&!sliding;
     public string BackdropMode { get; private set; } = "solid";
@@ -90,7 +89,6 @@ public sealed class EdgeWindow : IDisposable
         blacklist = settings["app_blacklist"] is JsonArray list
             ? list.Select(n => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : n is JsonObject o ? (string?)(o["exe"] ?? o["path"] ?? o["name"]) ?? "" : "")
                 .Select(s => s.Trim().Trim('"')).Where(s => s.Length > 0).ToArray() : [];
-        SetBackgroundOpacity(Read(settings, "opacity", 100));
         hideAt = revealAt = -1;
         if (!Ready) return;
         ApplyBackdrop();
@@ -104,13 +102,6 @@ public sealed class EdgeWindow : IDisposable
 
     static T Read<T>(JsonObject settings, string key, T fallback) => settings[key] is JsonValue v && v.TryGetValue<T>(out var result) ? result : fallback;
     static int Choice(JsonObject settings,string key,int fallback,params int[] allowed){int value=Read(settings,key,fallback);return allowed.Contains(value)?value:fallback;}
-    public void SetBackgroundOpacity(int value)
-    {
-        int next = Math.Clamp(value, 0, 100);
-        if(next == backgroundOpacity)return;
-        backgroundOpacity = next;
-        if (Ready) ApplyBackdrop();
-    }
     public void SetHold(bool value)
     {
         held = value;

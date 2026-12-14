@@ -307,18 +307,12 @@ function Vt(e) {
       f.style.setProperty(`--p`, `${e}%`));
   };
   p();
-  let m = 0;
-  (f.addEventListener(`input`, () => {
-    (p(),
-      At(Number(f.value)),
-      !m &&
-        (m = requestAnimationFrame(() => {
-          ((m = 0), e.setOpacity(Number(f.value), !1));
-        })));
-  }),
-    f.addEventListener(`change`, () => {
-      (cancelAnimationFrame(m), (m = 0), e.setOpacity(Number(f.value), !0));
-    }));
+  // Preview in CSS only. The native blur stays constant while dragging.
+  f.addEventListener(`input`, () => {
+    p();
+    At(Number(f.value));
+  });
+  f.addEventListener(`change`, () => e.setOpacity(Number(f.value), true));
   let h = Nt(`背景不透明度`, d);
   (h.classList.add(`is-stacked`),
     (bt = F(`div`, `settings-row__hint is-below`)),
@@ -398,7 +392,7 @@ function Vt(e) {
     y(),
     ht(),
     () => {
-      (cancelAnimationFrame(m), g.stop(), clearTimeout(yt), (vt = null));
+      (g.stop(), clearTimeout(yt), (vt = null));
     }
   );
 }

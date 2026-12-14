@@ -94,3 +94,39 @@ html,body{overflow:hidden}
 .todo-paste-preview div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .todo-paste-error:empty{display:none}
 .todo-paste-error{color:#dd5947}
+
+/* One noise layer for the whole glass surface. Keep solid/high contrast
+   backgrounds and floating menus independent of the glass slider. */
+html[data-mode=acrylic] {
+  --window-veil: rgb(255 255 255 / calc(.24 * var(--bg-opacity)));
+  --card: rgb(255 255 255 / calc(.13 * var(--bg-opacity)));
+  --card-hover: rgb(255 255 255 / calc(.09 + .14 * var(--bg-opacity)));
+  --glass-halo: rgb(255 255 255 / .48);
+  --text-aux-opacity: .72;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-mode=acrylic] {
+    --window-veil: rgb(12 14 18 / calc(.06 * var(--bg-opacity)));
+    --card: rgb(255 255 255 / calc(.045 * var(--bg-opacity)));
+    --card-hover: rgb(255 255 255 / calc(.055 + .045 * var(--bg-opacity)));
+    --glass-halo: rgb(0 0 0 / .65);
+  }
+}
+html[data-mode=acrylic] .window {
+  --grain-card: none;
+  background-image: none;
+  isolation: isolate;
+}
+html[data-mode=acrylic]:not([data-grain=off]) .window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--grain-window);
+  opacity: calc(.55 * var(--bg-opacity));
+}
+html[data-mode=acrylic] :is(.task__title, .todo-subtask-title, .todo-subtask-time,
+    .group-title, .new-task, .settings-row__title, .settings-row__value) {
+  text-shadow: 0 0 3px var(--glass-halo);
+}

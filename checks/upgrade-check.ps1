@@ -31,7 +31,7 @@ if($Prepare){
     @{view='todo';custom_setting='keep';last_briefing_date=(Get-Date -Format 'yyyy-MM-dd')}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $profile 'settings.json') -Encoding utf8
     return
 }
-$path=Join-Path $workspace 'delivery\Todo-v1.3.4-from-1.3.3-setup.exe'
+$path=Join-Path $workspace 'delivery\Todo-v1.3.5-from-1.3.3-setup.exe'
 $empty=Join-Path $root 'empty'
 Invoke-Setup $path $empty 6
 if(Test-Path -LiteralPath (Join-Path $empty 'Todo.exe')){throw 'Patch should reject a missing base'}
@@ -40,7 +40,7 @@ Start-Sleep -Seconds 4
 if($running.HasExited){throw 'Old version failed to start'}
 Invoke-Setup $path $install
 if(!$running.HasExited){throw 'Old app did not close'}
-if((Get-Item -LiteralPath $app).VersionInfo.ProductVersion -ne '1.3.4'){throw 'Unexpected upgrade version'}
+if((Get-Item -LiteralPath $app).VersionInfo.ProductVersion -ne '1.3.5'){throw 'Unexpected upgrade version'}
 Invoke-Setup $path $install 6
 $published=Join-Path $workspace 'artifacts\publish'
 foreach($file in Get-ChildItem -LiteralPath $published -File -Recurse){
@@ -56,4 +56,4 @@ $settings=Get-Content -LiteralPath (Join-Path $profile 'settings.json') -Raw|Con
 if($tasks.tasks[0].title -ne '核对中文' -or !$tasks.tasks[0].subtasks[0].due_at -or $settings.custom_setting -ne 'keep'){throw 'Data lost on upgrade'}
 $stop=Start-Process -FilePath $app -ArgumentList @('--prepare-install',('"'+$install+'"')) -WindowStyle Hidden -PassThru
 if(!$stop.WaitForExit(30000) -or $stop.ExitCode -ne 0 -or !$running.HasExited){throw 'Updated app did not exit'}
-Write-Output 'PASS released 1.3.3 -> 1.3.4: version guard, running app, SHA256 of all published files, old font cache retirement, unrelated files, Chinese tasks, child reminder and settings'
+Write-Output 'PASS released 1.3.3 -> 1.3.5: version guard, running app, SHA256 of all published files, old font cache retirement, unrelated files, Chinese tasks, child reminder and settings'

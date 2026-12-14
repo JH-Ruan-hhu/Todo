@@ -103,7 +103,7 @@ public sealed class MainForm : Form
         tasks.ScheduleChanged += ScheduleReminder;
         tasks.BulkChanged += () => notifications?.KeepTasks(tasks.NotificationTaskIds);
         tasks.Withdraw += id => notifications?.WithdrawTask(id);
-        tray.Icon = appIcon; tray.Text = "Todo v1.3.4";
+        tray.Icon = appIcon; tray.Text = "Todo v1.3.5";
         tray.DoubleClick += (_, _) => ShowManual();
         tray.ContextMenuStrip = BuildTray(); tray.Visible = true;
         MigrateAutostart();
@@ -214,7 +214,6 @@ public sealed class MainForm : Form
             case "set_pinned":Set("pinned",args["pinned"]);Emit("pinned-changed",B("pinned"));return B("pinned");
             case "set_opacity":
                 int opacity=Math.Clamp(args["opacity"]?.GetValue<int>()??100,0,100);
-                edge!.SetBackgroundOpacity(opacity);
                 if(B("save"))data.Set("opacity",JsonValue.Create(opacity));return opacity;
             case "set_collapse_mode":Set("collapse_mode",args["mode"]);return S("mode");
             case "hide_window":edge!.Hide();return null;
@@ -337,7 +336,7 @@ public sealed class MainForm : Form
     }
     private bool SetDnd(bool on)
     {
-        data.Set("dnd",JsonValue.Create(on));edge!.SetDnd(on);Emit("dnd-changed",on);tray.Text=on?"Todo v1.3.4 · 勿扰":"Todo v1.3.4";return on;
+        data.Set("dnd",JsonValue.Create(on));edge!.SetDnd(on);Emit("dnd-changed",on);tray.Text=on?"Todo v1.3.5 · 勿扰":"Todo v1.3.5";return on;
     }
     private void SetAltTabHidden(bool hidden)
     {
