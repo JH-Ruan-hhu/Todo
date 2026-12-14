@@ -15,6 +15,11 @@ try {
     '<style>' + fs.readFileSync(path.resolve('src/Todo/web/assets',name),'utf8') + '</style>').join('');
   const file = path.join(temp, 'test.html');
   fs.writeFileSync(file, '<!doctype html><meta charset="utf-8">' + styles + `
+    <style>
+      /* Sample settled values even on Windows hosts where the reduced-motion
+         rule applies a nonzero transition duration to every element. */
+      html body *,html body *::before,html body *::after {transition:none!important;animation:none!important}
+    </style>
     <div class="window"><div class="group"><span class="task__title">Todo</span></div></div>
     <script>
     const root = document.documentElement;
@@ -25,7 +30,12 @@ try {
       const c = getComputedStyle(el).backgroundColor;
       return c.startsWith('rgba(') ? parseFloat(c.split(',')[3]) : 1;
     }
-    function check(ok, label) { if (!ok) { root.dataset.failed = [label,root.dataset.grain,root.style.getPropertyValue('--bg-opacity'),alpha(panel),alpha(card),getComputedStyle(panel).getPropertyValue('--window-veil'),getComputedStyle(card).getPropertyValue('--card'),getComputedStyle(panel).display].join('/'); throw Error(label); } }
+    function check(ok,label) {
+      if(ok) return;
+      root.dataset.failed = [label,root.dataset.grain,root.style.getPropertyValue('--bg-opacity'),
+        alpha(panel),alpha(card),getComputedStyle(panel).transitionDuration].join('/');
+      throw Error(label);
+    }
     root.dataset.mode = 'acrylic';
     check(getComputedStyle(panel).display === 'flex', 'missing stylesheet');
     for (const grain of ['off','fine','standard','coarse']) {
