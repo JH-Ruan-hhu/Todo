@@ -8,7 +8,8 @@ const browser = process.env.TODO_TEST_BROWSER || [
   process.env['ProgramFiles(x86)'] + '/Microsoft/Edge/Application/msedge.exe',
 ].find(p => fs.existsSync(p));
 if (!browser) throw Error('Set TODO_TEST_BROWSER to a Chromium executable');
-const temp = fs.mkdtempSync(path.resolve('glass-check-'));
+fs.mkdirSync('artifacts', {recursive:true});
+const temp = fs.mkdtempSync(path.resolve('artifacts/glass-check-'));
 try {
   const links = ['index-BoJUZJ0t.css', 'todo.css'].map(name =>
     '<link rel="stylesheet" href="' + pathToFileURL(path.resolve('src/Todo/web/assets',name)) + '">').join('');
@@ -36,7 +37,7 @@ try {
         check(tint > prev && surface > prevCard, 'slider');
         check(level || (!tint && !surface), 'zero');
         check(tint <= .25 && surface <= .14, 'tint');
-        check(getComputedStyle(card).backgroundImage === 'none','card noise');
+        check(getComputedStyle(card).backgroundImage.split(',').every(layer => layer.trim() === 'none'),'card noise');
         check(grain === 'off' ? noise.content === 'none' :
           noise.backgroundImage !== 'none' && Math.abs(Number(noise.opacity)-.55*level)<.001, 'grain');
         for(const el of [panel,card,card.firstChild]) check(getComputedStyle(el).opacity==='1','text');
