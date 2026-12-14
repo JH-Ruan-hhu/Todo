@@ -24,7 +24,7 @@ try {
       const c = getComputedStyle(el).backgroundColor;
       return c.startsWith('rgba(') ? parseFloat(c.split(',')[3]) : 1;
     }
-    function check(ok, label) { if (!ok) throw Error(label); }
+    function check(ok, label) { if (!ok) { root.dataset.failed = [label,root.dataset.grain,root.style.getPropertyValue('--bg-opacity'),alpha(panel),alpha(card)].join('/'); throw Error(label); } }
     root.dataset.mode = 'acrylic';
     for (const grain of ['off','fine','standard','coarse']) {
       root.dataset.grain = grain;
@@ -50,11 +50,12 @@ try {
     </script>`);
   for (const scheme of ['light','dark']) {
     const html = execFileSync(browser, [
-      '--headless','--no-first-run','--disable-gpu','--disable-background-networking',
+      '--headless=new','--no-first-run','--disable-gpu','--disable-background-networking',
       '--user-data-dir='+path.join(temp,scheme),
       ...(scheme === 'dark' ? ['--force-dark-mode'] : []),
       '--dump-dom',pathToFileURL(file).href
     ],{windowsHide:true,encoding:'utf8',timeout:30000,stdio:['ignore','pipe','pipe']});
+    if (!html.trim()) throw Error('No DOM returned by '+browser);
     if (!html.includes('data-passed="'+scheme+'"')) throw Error('Glass test failed: '+scheme+' '+html.slice(0,650));
     console.log('PASS glass '+scheme);
   }
